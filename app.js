@@ -193,12 +193,55 @@ sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -500, right: 500, top: 500, bottom: -500, near: 10, far: 2000 });
 scene.add(sun);
 
+const groundGrid = new THREE.Mesh(
+  new THREE.PlaneGeometry(2400, 2400),
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec2 cMinor = vWorldPos.xz / 20.0;
+        vec2 gMinor = abs(fract(cMinor - 0.5) - 0.5) / max(fwidth(cMinor), vec2(0.0001));
+        float lMinor = 1.0 - min(min(gMinor.x, gMinor.y), 1.0);
+
+        vec2 cMajor = vWorldPos.xz / 100.0;
+        vec2 gMajor = abs(fract(cMajor - 0.5) - 0.5) / max(fwidth(cMajor), vec2(0.0001));
+        float lMajor = 1.0 - min(min(gMajor.x, gMajor.y), 1.0);
+
+        float dist = length(vWorldPos.xz);
+        float vignette = 1.0 - smoothstep(180.0, 920.0, dist);
+        vignette *= vignette;
+
+        float alpha = max(lMinor * 0.16, lMajor * 0.30) * vignette;
+        if (alpha < 0.002) discard;
+
+        vec3 col = mix(vec3(0.55), vec3(0.75), lMajor);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  })
+);
+groundGrid.rotation.x = -Math.PI / 2;
+groundGrid.position.y = -0.15;
+groundGrid.renderOrder = -2;
+scene.add(groundGrid);
+
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(4000, 4000),
   new THREE.ShadowMaterial({ opacity: 0.38 })
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
+ground.renderOrder = -1;
 scene.add(ground);
 
 /* ───────── materials ───────── */
