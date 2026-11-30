@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
+import { GLTFExporter } from './vendor/three/addons/exporters/GLTFExporter.js';
 
 /* ════════════════════════════════════════════════════════════════
    SECOND HEART — sheet-metal case configurator
@@ -613,12 +614,13 @@ function addPanel(parent, shape, holes, tag) {
 }
 
 /** Hinge along local X at (x,y); the flap extends along local +Y after rotZ. */
-function hinge(parent, x, y, rotZ, len, list, slots = []) {
+function hinge(parent, x, y, rotZ, len, list, slots = [], boneName = '') {
   const h = new THREE.Group();
   h.position.set(x, y, 0);
   h.rotation.z = rotZ;
   parent.add(h);
   const f = new THREE.Group();
+  f.userData.boneName = boneName;
   h.add(f);
   const bridges = hingeBridges(len, slots);
   const pts = [];
@@ -629,7 +631,7 @@ function hinge(parent, x, y, rotZ, len, list, slots = []) {
   const line = new THREE.LineSegments(lg, bendMat);
   line.computeLineDistances();
   h.add(line);
-  hinges.push({ h, len, bridges });
+  hinges.push({ h, f, parent, boneName, len, bridges });
   folds[list].push(f);
   return f;
 }
@@ -1126,6 +1128,7 @@ function build() {
   clampPwr();
   folds = { feet: [], clampBase: [], clampTop: [], tabs: [], fb: [], side: [], top: [], lip: [] };
   root = new THREE.Group();
+  root.userData.boneName = 'Bottom_Plate';
   root.rotation.x = -Math.PI / 2;    // bottom plate lies in XZ: +X=right, +Y=back(-Z), +Z=up(+Y)
   root.position.y = FEET;
   scene.add(root);
@@ -1145,6 +1148,7 @@ function build() {
     [ W / 2 - 18, -D / 2 + 16],
     [ W / 2 - 18,  D / 2 - 16],
   ];
+  const footNames = ['FL', 'BL', 'FR', 'BR'];
 
   corkAnim = buildCork(d, footCoords);
   corkGroup = corkAnim.g;
@@ -1196,27 +1200,27 @@ function build() {
     }));
 
     const clampSpecs = [
-      [-e / 2, 0, -Math.PI / 2],
-      [ e / 2, 0,  Math.PI / 2],
-      [0, -dp / 2, 0],
-      [0,  dp / 2, Math.PI],
+      [-e / 2, 0, -Math.PI / 2, 'Left'],
+      [ e / 2, 0,  Math.PI / 2, 'Right'],
+      [0, -dp / 2, 0, 'Front'],
+      [0,  dp / 2, Math.PI, 'Back'],
     ];
-    clampSpecs.forEach(([cx, cy, rz]) => {
-      const cf = hinge(root, cx, cy, rz, CLAMP_W, 'clampBase', clampSlots);
+    clampSpecs.forEach(([cx, cy, rz, cname]) => {
+      const cf = hinge(root, cx, cy, rz, CLAMP_W, 'clampBase', clampSlots, `Clamp_${cname}_Base`);
       addPanel(cf, rr(new THREE.Shape(), -CLAMP_W / 2, 0, CLAMP_W / 2, riserH, [0, 0, 0, 0], 16, {
         bottom: { slots: clampSlots, d: CLAMP_SLOT_D },
         top: { slots: clampSlots, d: CLAMP_SLOT_D },
       }), [], 'clampBase');
-      const lf = hinge(cf, 0, riserH, 0, CLAMP_W, 'clampTop', clampSlots);
+      const lf = hinge(cf, 0, riserH, 0, CLAMP_W, 'clampTop', clampSlots, `Clamp_${cname}_Lip`);
       addPanel(lf, flapShape(CLAMP_W, CLAMP_LIP, 2, {
         bottom: { slots: clampSlots, d: CLAMP_SLOT_D },
       }), [], 'clampTop');
     });
 
     // 2. Cutouts & hinges for the 4 bent metal foot prongs (skewering the pre-punched cork feet)
-    footCoords.forEach(([fx, fy]) => {
+    footCoords.forEach(([fx, fy], idx) => {
       bh.push(rectHole(fx - (FOOT_W / 2 + kerf), fy - FOOT_LEN / 2 - kerf, fx + (FOOT_W / 2 + kerf), fy + FOOT_LEN / 2));
-      const ff = hinge(root, fx, fy + FOOT_LEN / 2, Math.PI, FOOT_W, 'feet');
+      const ff = hinge(root, fx, fy + FOOT_LEN / 2, Math.PI, FOOT_W, 'feet', [], `Foot_Prong_${footNames[idx]}`);
       addPanel(ff, footProngShape(FOOT_W, FOOT_LEN), [], 'foot');
     });
 
@@ -1241,9 +1245,9 @@ function build() {
   };
 
   /* front + back walls with corner tabs */
-  const addTabs = (f) => {
-    [[fbW / 2, -Math.PI / 2], [-fbW / 2, Math.PI / 2]].forEach(([x, rz]) => {
-      const tf = hinge(f, x, ymid, rz, tabLen, 'tabs', tabSlots);
+  const addTabs = (f, wallName, flipLR = false) => {
+    [[fbW / 2, -Math.PI / 2, flipLR ? 'Left' : 'Right'], [-fbW / 2, Math.PI / 2, flipLR ? 'Right' : 'Left']].forEach(([x, rz, sideLbl]) => {
+      const tf = hinge(f, x, ymid, rz, tabLen, 'tabs', tabSlots, `Tab_${wallName}_${sideLbl}`);
       addPanel(tf, flapShape(tabLen, TAB, 2, {
         bottom: { slots: tabSlots, d: TAB_SLOT_D },
       }), [circ(tabLen / 4, TAB / 2, 1.7), circ(-tabLen / 4, TAB / 2, 1.7)], 'tab');
@@ -1252,14 +1256,14 @@ function build() {
 
   // front wall (root −Y → world +Z), folds UP (+90°)
   {
-    const f = hinge(root, 0, -D / 2, Math.PI, fbW, 'fb', fbSlots);
+    const f = hinge(root, 0, -D / 2, Math.PI, fbW, 'fb', fbSlots, 'Wall_Front');
     const holes = [...ioHoles('front', fbW), circ(lipScrewX, wallH - LIP / 2, 1.7), circ(-lipScrewX, wallH - LIP / 2, 1.7)];
     addPanel(f, flapShape(fbW, wallH, R, {
       bottom: { slots: fbSlots, d: BEND_SLOT_D },
       right: { slots: tabSlots, d: TAB_SLOT_D },
       left: { slots: tabSlots, d: TAB_SLOT_D },
     }), holes, 'front');
-    addTabs(f);
+    addTabs(f, 'Front', true);
     if (engr === 'front') {
       const m = makeEngraving(text, fbW - 30, Math.min(9, (wallH - LIP) * .45), true);
       m.position.set(0, (wallH - LIP) / 2, -0.06);
@@ -1269,17 +1273,17 @@ function build() {
 
   // back wall (root +Y → world −Z), folds UP (+90°) and carries top lid + front lip
   {
-    const f = hinge(root, 0, D / 2, 0, fbW, 'fb', fbSlots);
+    const f = hinge(root, 0, D / 2, 0, fbW, 'fb', fbSlots, 'Wall_Back');
     addPanel(f, rr(new THREE.Shape(), -fbW / 2, 0, fbW / 2, wallH, [0, 0, 0, 0], 16, {
       bottom: { slots: fbSlots, d: BEND_SLOT_D },
       top: { slots: fbSlots, d: BEND_SLOT_D },
       right: { slots: tabSlots, d: TAB_SLOT_D },
       left: { slots: tabSlots, d: TAB_SLOT_D },
     }), ioHoles('back', fbW), 'back');
-    addTabs(f);
+    addTabs(f, 'Back', false);
 
     // top lid (der Deckel) hinges from the top of the back wall and folds forward over the case
-    const tf = hinge(f, 0, wallH, 0, fbW, 'top', fbSlots);
+    const tf = hinge(f, 0, wallH, 0, fbW, 'top', fbSlots, 'Top_Lid');
     topLidGroup = tf;
     const hasPwr = S.pwrType !== 'none';
     const pwrR = hasPwr ? (+S.pwrType) / 2 : 0;
@@ -1318,10 +1322,10 @@ function build() {
       pwrBtnGroup = buildPowerHitTarget(pwrTx, pwrTy, pwrR);
       tf.add(pwrBtnGroup);
     }
-    tf.userData = { topMesh, topDecal, pwrBtnGroup, fbSlots, lipSlots };
+    Object.assign(tf.userData, { topMesh, topDecal, pwrBtnGroup, fbSlots, lipSlots });
 
     // front lip hinges down from the front edge of the top lid (over the outside of the front wall)
-    const lf = hinge(tf, 0, D + T, 0, lw, 'lip', lipSlots);
+    const lf = hinge(tf, 0, D + T, 0, lw, 'lip', lipSlots, 'Front_Lip');
     addPanel(lf, flapShape(lw, LIP, 2, {
       bottom: { slots: lipSlots, d: LIP_SLOT_D },
     }), [circ(lipScrewX, LIP / 2, 1.7), circ(-lipScrewX, LIP / 2, 1.7)], 'lip');
@@ -1334,8 +1338,8 @@ function build() {
     [dx, -dx].forEach(lx => [ymid - tabLen / 4, ymid + tabLen / 4].forEach(ly => out.push(circ(lx, ly, 1.7))));
     return out;
   };
-  [['right', W / 2, -Math.PI / 2], ['left', -W / 2, Math.PI / 2]].forEach(([side, x, rz]) => {
-    const f = hinge(root, x, 0, rz, D, 'side', sideSlots);
+  [['right', W / 2, -Math.PI / 2, 'Wall_Right'], ['left', -W / 2, Math.PI / 2, 'Wall_Left']].forEach(([side, x, rz, boneName]) => {
+    const f = hinge(root, x, 0, rz, D, 'side', sideSlots, boneName);
     const holes = [...ioHoles(side, D), ...tabHolesSide()];
     const engrHere = engr === 'side' && side === 'right';
     if (!S.ioSides[side] && !engrHere) holes.push(...vents(-D / 2 + 24, wallH * .3, D / 2 - 24, wallH * .72, S.vents, 120));
@@ -1652,6 +1656,425 @@ function exportSVG() {
   a.download = `2ndheart_${S.L}x${S.B}.svg`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ───────── rigged 3D export for Blender (.glb) ───────── */
+function mergeSkinnedGeometries(parts) {
+  if (!parts.length) return null;
+  let totalVerts = 0;
+  const prepared = [];
+  for (const { geo, boneIndex, uvScale = 1 } of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const pos = g.getAttribute('position');
+    const count = pos.count;
+    totalVerts += count;
+    prepared.push({ g, count, boneIndex, uvScale });
+  }
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const skinIndices = new Uint16Array(totalVerts * 4);
+  const skinWeights = new Float32Array(totalVerts * 4);
+
+  let offset = 0;
+  for (const { g, count, boneIndex, uvScale } of prepared) {
+    const pos = g.getAttribute('position');
+    const norm = g.getAttribute('normal');
+    const uv = g.getAttribute('uv');
+    for (let i = 0; i < count; i++) {
+      const vi = offset + i;
+      positions[vi * 3] = pos.getX(i);
+      positions[vi * 3 + 1] = pos.getY(i);
+      positions[vi * 3 + 2] = pos.getZ(i);
+      const nx = norm.getX(i), ny = norm.getY(i), nz = norm.getZ(i);
+      const nlen = Math.hypot(nx, ny, nz) || 1;
+      normals[vi * 3] = nx / nlen;
+      normals[vi * 3 + 1] = ny / nlen;
+      normals[vi * 3 + 2] = nz / nlen;
+      if (uv) {
+        uvs[vi * 2] = uv.getX(i) * uvScale;
+        uvs[vi * 2 + 1] = uv.getY(i) * uvScale;
+      }
+      skinIndices[vi * 4] = boneIndex;
+      skinWeights[vi * 4] = 1.0;
+    }
+    offset += count;
+    g.dispose();
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  merged.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  merged.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  return merged;
+}
+
+let exportingGLB = false;
+async function exportBlenderGLB() {
+  if (exportingGLB) return;
+  exportingGLB = true;
+  const glbBtn = $('#glbBtn');
+  const glbToolBtn = $('#glbToolBtn');
+  if (glbBtn) glbBtn.disabled = true;
+  if (glbToolBtn) glbToolBtn.disabled = true;
+  toast('Exportiere geriggtes 3D-Modell (.glb)…');
+  await new Promise(r => setTimeout(r, 20));
+
+  if (dirty) { build(); dirty = false; pwrDirty = false; }
+  else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; }
+
+  const SCALE = 0.001; // mm → meters for Blender (1 Blender unit = 1 m)
+  const FOOT_NAMES = ['FL', 'BL', 'FR', 'BR'];
+  const prevFold = S.fold;
+  const tempGeos = [];
+  const tempMats = [];
+  const tempTexs = [];
+
+  try {
+    // 1. Place live scene in exact Rest Pose (t = 0, flat sheet)
+    applyFold(0);
+
+    const exportScene = new THREE.Scene();
+    exportScene.name = `2ndHeart_${S.L}x${S.B}`;
+
+    // 2. Build unified Bone hierarchy (Armature) in Rest Pose
+    const bones = [];
+    const boneByName = new Map();
+    const boneIndexByName = new Map();
+    const registerBone = (name, parentBone) => {
+      const b = new THREE.Bone();
+      b.name = name;
+      if (parentBone) parentBone.add(b);
+      boneByName.set(name, b);
+      boneIndexByName.set(name, bones.length);
+      bones.push(b);
+      return b;
+    };
+
+    const armatureRoot = registerBone('Case_Root', null);
+    exportScene.add(armatureRoot);
+
+    const bottomBone = registerBone('Bottom_Plate', armatureRoot);
+    bottomBone.position.copy(root.position).multiplyScalar(SCALE);
+    bottomBone.quaternion.copy(root.quaternion);
+
+    // Metal hinge bones (created in parent-first order, matching build())
+    for (const hg of hinges) {
+      const parentName = hg.parent?.userData?.boneName || 'Bottom_Plate';
+      const parentBone = boneByName.get(parentName) || bottomBone;
+      const b = registerBone(hg.boneName, parentBone);
+      b.position.copy(hg.h.position).multiplyScalar(SCALE);
+      b.quaternion.copy(hg.h.quaternion);
+    }
+
+    // Cork part bones (under Case_Root so they animate from the flat cork sheet into the case)
+    if (corkAnim) {
+      const padBone = registerBone('Cork_Base_Pad', armatureRoot);
+      padBone.position.copy(corkAnim.padMesh.position).multiplyScalar(SCALE);
+      padBone.quaternion.copy(corkAnim.padMesh.quaternion);
+
+      corkAnim.footMeshes.forEach((fm, i) => {
+        const fb = registerBone(`Cork_Foot_${FOOT_NAMES[i] || (i + 1)}`, armatureRoot);
+        fb.position.copy(fm.mesh.position).multiplyScalar(SCALE);
+        fb.quaternion.copy(fm.mesh.quaternion);
+      });
+
+      if (corkAnim.pwrCork) {
+        const pb = registerBone('Cork_Power_Button', armatureRoot);
+        pb.position.copy(corkAnim.pwrCork.mesh.position).multiplyScalar(SCALE);
+        pb.quaternion.copy(corkAnim.pwrCork.mesh.quaternion);
+      }
+    }
+
+    // Optional Mainboard bone (included when Mainboard preview is toggled ON)
+    const includeBoard = S.board && !!boardGroup;
+    if (includeBoard) {
+      const mb = registerBone('Mainboard', armatureRoot);
+      mb.position.copy(boardGroup.position).multiplyScalar(SCALE);
+      mb.quaternion.copy(boardGroup.quaternion);
+    }
+
+    exportScene.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(bones);
+
+    const addSkinnedPart = (name, parts, mat) => {
+      const geo = mergeSkinnedGeometries(parts);
+      if (!geo) return null;
+      geo.name = name;
+      tempGeos.push(geo);
+      const sm = new THREE.SkinnedMesh(geo, mat);
+      sm.name = name;
+      sm.bind(skeleton, new THREE.Matrix4());
+      exportScene.add(sm);
+      return sm;
+    };
+
+    // 3. Collect and skin Metal Case panels
+    const metalParts = [];
+    for (const { mesh } of panels) {
+      const bName = mesh.parent?.userData?.boneName || 'Bottom_Plate';
+      const bIdx = boneIndexByName.get(bName);
+      const bone = boneByName.get(bName);
+      if (bIdx === undefined || !bone) continue;
+      const g = mesh.geometry.clone();
+      g.scale(SCALE, SCALE, SCALE);
+      g.applyMatrix4(bone.matrixWorld);
+      metalParts.push({ geo: g, boneIndex: bIdx });
+      tempGeos.push(g);
+    }
+    const metalMat = caseMat.clone();
+    metalMat.name = `Case_${FINISH[S.finish].n.replace(/[^a-zA-Z0-9]+/g, '_')}`;
+    tempMats.push(metalMat);
+    addSkinnedPart('Case_Metal', metalParts, metalMat);
+
+    // 4. Collect and skin Cork parts (Base Pad, 4 Feet, Power Button)
+    if (corkAnim) {
+      const corkParts = [];
+      const iconParts = [];
+      const addCorkGeo = (srcGeo, boneName, localMatrix = null) => {
+        const bIdx = boneIndexByName.get(boneName);
+        const bone = boneByName.get(boneName);
+        if (bIdx === undefined || !bone) return;
+        const g = srcGeo.clone();
+        if (localMatrix) g.applyMatrix4(localMatrix);
+        g.scale(SCALE, SCALE, SCALE);
+        g.applyMatrix4(bone.matrixWorld);
+        corkParts.push({ geo: g, boneIndex: bIdx, uvScale: 0.05 });
+        tempGeos.push(g);
+      };
+
+      addCorkGeo(corkAnim.padMesh.geometry, 'Cork_Base_Pad');
+      corkAnim.footMeshes.forEach((fm, i) => {
+        addCorkGeo(fm.mesh.geometry, `Cork_Foot_${FOOT_NAMES[i] || (i + 1)}`);
+      });
+
+      if (corkAnim.pwrCork) {
+        const bIdx = boneIndexByName.get('Cork_Power_Button');
+        const bone = boneByName.get('Cork_Power_Button');
+        corkAnim.pwrCork.mesh.children.forEach(ch => {
+          if (!ch.isMesh) return;
+          ch.updateMatrix();
+          if (ch.material === pwrIconMat) {
+            const g = ch.geometry.clone();
+            g.applyMatrix4(ch.matrix);
+            g.scale(SCALE, SCALE, SCALE);
+            g.applyMatrix4(bone.matrixWorld);
+            iconParts.push({ geo: g, boneIndex: bIdx });
+            tempGeos.push(g);
+          } else {
+            addCorkGeo(ch.geometry, 'Cork_Power_Button', ch.matrix);
+          }
+        });
+      }
+
+      const exportCorkTex = corkTex.clone();
+      exportCorkTex.repeat.set(1, 1);
+      exportCorkTex.needsUpdate = true;
+      tempTexs.push(exportCorkTex);
+
+      const exportCorkMat = corkMat.clone();
+      exportCorkMat.name = 'Case_Cork_Material';
+      exportCorkMat.map = exportCorkTex;
+      exportCorkMat.bumpMap = null;
+      tempMats.push(exportCorkMat);
+      addSkinnedPart('Case_Cork', corkParts, exportCorkMat);
+
+      if (iconParts.length) {
+        const exportIconMat = pwrIconMat.clone();
+        exportIconMat.name = 'Power_Icon_Material';
+        tempMats.push(exportIconMat);
+        addSkinnedPart('Power_Icon', iconParts, exportIconMat);
+      }
+    }
+
+    // 5. Collect and skin Engraving Decal(s)
+    if (decals.length) {
+      decals.forEach(({ m: dm }, idx) => {
+        const bName = dm.parent?.userData?.boneName;
+        const bIdx = boneIndexByName.get(bName);
+        const bone = boneByName.get(bName);
+        if (bIdx === undefined || !bone) return;
+        dm.updateMatrix();
+        const g = dm.geometry.clone();
+        g.applyMatrix4(dm.matrix);
+        g.scale(SCALE, SCALE, SCALE);
+        g.applyMatrix4(bone.matrixWorld);
+        tempGeos.push(g);
+        const em = dm.material.clone();
+        em.name = 'Case_Engraving_Material';
+        tempMats.push(em);
+        addSkinnedPart(decals.length > 1 ? `Case_Engraving_${idx + 1}` : 'Case_Engraving', [{ geo: g, boneIndex: bIdx }], em);
+      });
+    }
+
+    // 6. Optional Mainboard mesh skinned to Mainboard bone
+    if (includeBoard) {
+      boardGroup.updateMatrixWorld(true);
+      const boardInv = boardGroup.matrixWorld.clone().invert();
+      const mbIdx = boneIndexByName.get('Mainboard');
+      const mbBone = boneByName.get('Mainboard');
+      const localM = new THREE.Matrix4();
+      const matGroups = new Map();
+
+      boardGroup.traverse(obj => {
+        if (!obj.isMesh || !obj.geometry) return;
+        localM.multiplyMatrices(boardInv, obj.matrixWorld);
+        const g = obj.geometry.clone();
+        g.applyMatrix4(localM);
+        g.scale(SCALE, SCALE, SCALE);
+        g.applyMatrix4(mbBone.matrixWorld);
+        tempGeos.push(g);
+        const key = obj.material === boardPcbMat ? 'PCB' : obj.material === boardAccentMat ? 'Accent' : 'Body';
+        if (!matGroups.has(key)) matGroups.set(key, []);
+        matGroups.get(key).push({ geo: g, boneIndex: mbIdx });
+      });
+
+      const boardMatDefs = {
+        PCB: { src: boardPcbMat, opacity: 0.42, name: 'Mainboard_PCB_Mat' },
+        Body: { src: boardFill, opacity: 0.68, name: 'Mainboard_Body_Mat' },
+        Accent: { src: boardAccentMat, opacity: 0.82, name: 'Mainboard_Accent_Mat' },
+      };
+      for (const [key, parts] of matGroups.entries()) {
+        const def = boardMatDefs[key];
+        const m = def.src.clone();
+        m.name = def.name;
+        m.opacity = def.opacity;
+        tempMats.push(m);
+        addSkinnedPart(`Mainboard_${key}`, parts, m);
+      }
+    }
+
+    // 7. Sample exact folding & assembly choreography into Blender AnimationClips
+    const SAMPLES = 72;
+    const DURATION = 4.0; // seconds (120 frames at 30 fps in Blender)
+    const times = new Float32Array(SAMPLES + 1);
+    const posSamples = new Map();
+    const quatSamples = new Map();
+    for (const b of bones) {
+      if (b.name === 'Case_Root') continue;
+      posSamples.set(b.name, new Float32Array((SAMPLES + 1) * 3));
+      quatSamples.set(b.name, new Float32Array((SAMPLES + 1) * 4));
+    }
+
+    const tmpMat = new THREE.Matrix4();
+    const tmpShift = new THREE.Matrix4();
+    const tmpPos = new THREE.Vector3();
+    const tmpQuat = new THREE.Quaternion();
+    const tmpScale = new THREE.Vector3();
+
+    const recordSample = (boneName, k, p, q) => {
+      const pa = posSamples.get(boneName);
+      const qa = quatSamples.get(boneName);
+      if (!pa || !qa) return;
+      pa[k * 3] = p.x * SCALE;
+      pa[k * 3 + 1] = p.y * SCALE;
+      pa[k * 3 + 2] = p.z * SCALE;
+      // Ensure shortest-path quaternion continuity between consecutive frames
+      if (k > 0) {
+        const prevDot = qa[(k - 1) * 4] * q.x + qa[(k - 1) * 4 + 1] * q.y + qa[(k - 1) * 4 + 2] * q.z + qa[(k - 1) * 4 + 3] * q.w;
+        if (prevDot < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+      }
+      qa[k * 4] = q.x;
+      qa[k * 4 + 1] = q.y;
+      qa[k * 4 + 2] = q.z;
+      qa[k * 4 + 3] = q.w;
+    };
+
+    for (let k = 0; k <= SAMPLES; k++) {
+      const t = k / SAMPLES;
+      times[k] = t * DURATION;
+      applyFold(t);
+
+      recordSample('Bottom_Plate', k, root.position, tmpQuat.copy(root.quaternion));
+
+      const topZShift = topLidGroup?.userData?.topMesh?.position.z || 0;
+      for (const hg of hinges) {
+        hg.h.updateMatrix();
+        hg.f.updateMatrix();
+        tmpMat.multiplyMatrices(hg.h.matrix, hg.f.matrix);
+        if (hg.boneName === 'Top_Lid' && topZShift !== 0) {
+          tmpShift.makeTranslation(0, 0, topZShift);
+          tmpMat.multiply(tmpShift);
+        } else if (hg.boneName === 'Front_Lip' && topZShift !== 0) {
+          tmpShift.makeTranslation(0, 0, -topZShift);
+          tmpMat.premultiply(tmpShift);
+        }
+        tmpMat.decompose(tmpPos, tmpQuat, tmpScale);
+        recordSample(hg.boneName, k, tmpPos, tmpQuat);
+      }
+
+      if (corkAnim) {
+        recordSample('Cork_Base_Pad', k, corkAnim.padMesh.position, tmpQuat.copy(corkAnim.padMesh.quaternion));
+        corkAnim.footMeshes.forEach((fm, i) => {
+          recordSample(`Cork_Foot_${FOOT_NAMES[i] || (i + 1)}`, k, fm.mesh.position, tmpQuat.copy(fm.mesh.quaternion));
+        });
+        if (corkAnim.pwrCork) {
+          recordSample('Cork_Power_Button', k, corkAnim.pwrCork.mesh.position, tmpQuat.copy(corkAnim.pwrCork.mesh.quaternion));
+        }
+      }
+
+      if (includeBoard) {
+        recordSample('Mainboard', k, boardGroup.position, tmpQuat.copy(boardGroup.quaternion));
+      }
+    }
+
+    const buildClip = (clipName, sampleIndices, clipTimes) => {
+      const tracks = [];
+      for (const b of bones) {
+        if (b.name === 'Case_Root') continue;
+        const pa = posSamples.get(b.name);
+        const qa = quatSamples.get(b.name);
+        const pv = new Float32Array(sampleIndices.length * 3);
+        const qv = new Float32Array(sampleIndices.length * 4);
+        sampleIndices.forEach((si, idx) => {
+          pv[idx * 3] = pa[si * 3];
+          pv[idx * 3 + 1] = pa[si * 3 + 1];
+          pv[idx * 3 + 2] = pa[si * 3 + 2];
+          qv[idx * 4] = qa[si * 4];
+          qv[idx * 4 + 1] = qa[si * 4 + 1];
+          qv[idx * 4 + 2] = qa[si * 4 + 2];
+          qv[idx * 4 + 3] = qa[si * 4 + 3];
+        });
+        tracks.push(new THREE.VectorKeyframeTrack(`${b.name}.position`, clipTimes, pv));
+        tracks.push(new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, clipTimes, qv));
+      }
+      return new THREE.AnimationClip(clipName, clipTimes[clipTimes.length - 1], tracks);
+    };
+
+    const allIndices = Array.from({ length: SAMPLES + 1 }, (_, i) => i);
+    const foldClip = buildClip('Fold_Animation', allIndices, times);
+    const foldedClip = buildClip('Pose_Case_Folded', [SAMPLES, SAMPLES], new Float32Array([0, 0.04]));
+    const flatClip = buildClip('Pose_Flat', [0, 0], new Float32Array([0, 0.04]));
+
+    // 8. Export binary glTF (.glb)
+    const exporter = new GLTFExporter();
+    const glbBuffer = await exporter.parseAsync(exportScene, {
+      binary: true,
+      animations: [foldClip, foldedClip, flatClip],
+    });
+
+    const blob = new Blob([glbBuffer], { type: 'model/gltf-binary' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `2ndheart_${S.L}x${S.B}_rigged.glb`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('Geriggtes 3D-Modell (.glb) für Blender exportiert');
+  } catch (err) {
+    console.error('GLB export failed:', err);
+    toast('3D-Export fehlgeschlagen');
+  } finally {
+    applyFold(prevFold);
+    tempGeos.forEach(g => g.dispose());
+    tempMats.forEach(m => m.dispose());
+    tempTexs.forEach(t => t.dispose());
+    exportingGLB = false;
+    if (glbBtn) glbBtn.disabled = false;
+    if (glbToolBtn) glbToolBtn.disabled = false;
+  }
 }
 
 /* ───────── UI ───────── */
@@ -2160,6 +2583,8 @@ function renderSpecs() {
   $('#specs').innerHTML = rows.map(([k, v, big]) => `<dt>${k}</dt><dd${big ? ' class="big"' : ''}>${v}</dd>`).join('');
 }
 $('#svgBtn').onclick = exportSVG;
+if ($('#glbBtn')) $('#glbBtn').onclick = exportBlenderGLB;
+if ($('#glbToolBtn')) $('#glbToolBtn').onclick = exportBlenderGLB;
 
 let toastT;
 function toast(msg) {

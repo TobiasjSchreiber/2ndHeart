@@ -553,6 +553,8 @@ input[type=range]::-moz-range-thumb {
 .btn.primary.final .btn-dot { background: #fff; }
 .btn.ghost { width: 100%; }
 .btn.ghost:hover { background: var(--ink); border-color: var(--ink); color: var(--ink-inv); }
+.btn:disabled { opacity: .5; pointer-events: none; }
+.export-actions { display: flex; flex-direction: column; gap: 10px; }
 
 /* ───────── mobile ───────── */
 @media (max-width: 820px) {
