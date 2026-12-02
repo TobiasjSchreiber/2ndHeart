@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
   <main id="view">
@@ -32,9 +32,6 @@
       </button>
       <button id="boardBtn" class="icon-btn is-on" aria-pressed="true" title="Mainboard ein/aus">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1.5"/><rect x="7" y="9" width="5" height="5"/><path d="M15 9h3M15 12h3M15 15h3M3 9H1M3 15H1"/></svg>
-      </button>
-      <button id="glbToolBtn" class="icon-btn" title="Geriggtes 3D-Modell für Blender (.glb) exportieren" aria-label="Geriggtes 3D-Modell für Blender (.glb) exportieren">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l8 4.5v5.5M12 3L4 7.5v9L12 21l2.5-1.4M12 12l8-4.5M12 12v9M12 12L4 7.5"/><path d="M18 14v6m0 0l-2.5-2.5M18 20l2.5-2.5"/></svg>
       </button>
       <button id="resetBtn" class="icon-btn" title="Ansicht zurücksetzen">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
@@ -55,6 +52,14 @@
   </main>
 
   <aside class="panel">
+    <div class="term-bar" aria-hidden="true">
+      <span class="term-lights">
+        <i class="tl-r"></i>
+        <i class="tl-y"></i>
+        <i class="tl-g"></i>
+      </span>
+    </div>
+
     <div class="step-head">
       <span class="step-no" id="stepNo">01</span>
       <h1 class="step-title" id="stepTitle">Mainboard</h1>
@@ -93,10 +98,10 @@
     <section class="step" data-title="Anschlüsse" hidden>
       <p class="hint">Ausbrech-Raster <span class="muted">· Mehrfachwahl</span></p>
       <div class="chips io-grid" id="ioSides">
-        <button class="chip" data-side="front">Vorne<b>○</b></button>
-        <button class="chip" data-side="back">Hinten<b>●</b></button>
-        <button class="chip" data-side="left">Links<b>●</b></button>
-        <button class="chip" data-side="right">Rechts<b>○</b></button>
+        <button class="chip" data-side="front">Vorne</button>
+        <button class="chip" data-side="back">Hinten</button>
+        <button class="chip" data-side="left">Links</button>
+        <button class="chip" data-side="right">Rechts</button>
       </div>
       <p class="hint">Plättchen-Größe</p>
       <div class="seg" id="tileSeg">
@@ -167,8 +172,21 @@
 
     <!-- 05 Engrave -->
     <section class="step" data-title="Gravur" hidden>
-      <p class="hint">Text</p>
-      <input class="text-in" id="engrText" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Leer = keine Gravur">
+      <p class="hint">Motiv</p>
+      <div class="seg" id="engrModeSeg">
+        <button data-v="logo" class="on">Logo</button>
+        <button data-v="text">Text</button>
+        <button data-v="none">Keine</button>
+      </div>
+      <div id="engrTextWrap" hidden>
+        <p class="hint">Text</p>
+        <input class="text-in" id="engrText" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Leer = keine Gravur">
+        <p class="hint">Schrift</p>
+        <div class="seg" id="fontSeg">
+          <button data-v="pixel" class="f-dot on">Geist Pixel</button>
+          <button data-v="mono" class="f-mono">Geist Mono</button>
+        </div>
+      </div>
       <div id="engrOpts">
         <p class="hint">Position</p>
         <div class="seg" id="engrSeg">
@@ -176,15 +194,44 @@
           <button data-v="front">Vorne</button>
           <button data-v="side">Seite</button>
         </div>
-        <p class="hint">Schrift</p>
-        <div class="seg" id="fontSeg">
-          <button data-v="pixel" class="f-dot on">Geist Pixel</button>
-          <button data-v="mono" class="f-mono">Geist Mono</button>
+      </div>
+    </section>
+
+    <!-- 06 Addons -->
+    <section class="step" data-title="Erweiterungen" hidden>
+      <p class="hint">Zusatzmodule <span class="muted">· je 1× Metallplatte</span></p>
+      <div class="addon-list" id="addonList">
+        <button type="button" class="addon-card" data-addon="rack" aria-pressed="false">
+          <div class="addon-head">
+            <span class="addon-name">Rack-Mount (19")</span>
+            <span class="addon-tag">1× Alu</span>
+          </div>
+          <p class="addon-desc">2× L-Winkel mit EIA-Langlöchern, seitlich am Gehäuse verschraubt</p>
+        </button>
+        <button type="button" class="addon-card" data-addon="battery" aria-pressed="false">
+          <div class="addon-head">
+            <span class="addon-name">Battery-Pack Einschub</span>
+            <span class="addon-tag">Unterbau</span>
+          </div>
+          <p class="addon-desc">Offenes Unterbau-Case mit einschiebbarem Akku- / Powerbank-Tray</p>
+        </button>
+        <div class="addon-card addon-counter" id="driveCard">
+          <div class="addon-head">
+            <span class="addon-name">2× 2.5" SSD/HDD-Cage</span>
+            <span class="addon-tag" id="driveMaxTag">Max. 3</span>
+          </div>
+          <p class="addon-desc">Einschiebbare Dual-Drive-Käfige im offenen Unterbau-Case</p>
+          <div class="addon-stepper">
+            <button type="button" class="step-btn" id="driveDec" aria-label="Weniger HDD-Cages">−</button>
+            <span class="step-val" id="driveCountVal">0</span>
+            <button type="button" class="step-btn" id="driveInc" aria-label="Mehr HDD-Cages">+</button>
+            <span class="step-info" id="driveInfo">0× 2.5" Slots</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 06 Summary -->
+    <!-- 07 Summary -->
     <section class="step" data-title="Übersicht" hidden>
       <dl class="specs" id="specs"></dl>
       <div class="export-actions">
@@ -203,10 +250,10 @@
       <button class="btn square" id="prevBtn" aria-label="Zurück">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
-      <button class="btn primary" id="nextBtn"><span id="nextLbl">Weiter</span><i class="btn-dot"></i></button>
+      <button class="btn primary" id="nextBtn"><span id="nextLbl">Weiter</span></button>
     </footer>
   </aside>
 
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=33"></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>

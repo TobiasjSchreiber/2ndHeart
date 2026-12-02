@@ -1,5 +1,5 @@
 /* Service Worker for 2ndHeart PWA */
-const CACHE_NAME = 'secondheart-v16';
+const CACHE_NAME = 'secondheart-v33';
 
 const STATIC_ASSETS = [
   './',
@@ -14,6 +14,7 @@ const STATIC_ASSETS = [
   'vendor/three/addons/environments/RoomEnvironment.js',
   'vendor/three/addons/exporters/GLTFExporter.js',
   'icons/logo.png',
+  'icons/product-logo.png',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

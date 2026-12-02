@@ -29,8 +29,10 @@ const BEND_SLOT_D = 1.8;  // half-depth of bend relief slots on main walls (3.6 
 const LIP_SLOT_D = 1.2;   // half-depth of bend relief slots on front lip
 const TAB_SLOT_D = 1.4;   // half-depth of bend relief slots on corner screw tabs
 const CLAMP_SLOT_D = 0.9; // half-depth of bend relief slot on mainboard clamps
+const DECAL_OFFSET = 0.01; // flush 0.01 mm surface offset for engraving/logo decals
 
 const SIDE_NAMES = { front: 'Vorne', back: 'Hinten', left: 'Links', right: 'Rechts' };
+const ADDON_NAMES = { rack: 'Rack-Mount (19")', battery: 'Unterbau + Battery-Pack', drive: 'Unterbau + 2× 2.5" SSD/HDD-Cage' };
 
 const FINISH = {
   alu:   { n: 'Aluminium roh', css: 'linear-gradient(135deg,#e4e4e2,#a9a9a6)', c: 0xc9c9c6, m: .85, r: .36, e: 0x2e2e2e },
@@ -39,7 +41,7 @@ const FINISH = {
   red:   { n: 'Koralle / Terrakotta', css: '#c95d53', c: 0xbf5349, m: .12, r: .58, e: 0xf2f2f0 },
 };
 
-const STEPS = 6;
+const STEPS = 7;
 
 const LAPTOP_PRESETS = [
   // Framework
@@ -153,7 +155,8 @@ const S = {
   tile: '8',
   pwrType: '12', pwrX: 214, pwrY: 22,
   finish: 'alu', vents: 'dots',
-  text: '2ndHeart', engr: 'top', font: 'pixel',
+  text: '2ndHeart', engrMode: 'logo', engr: 'top', font: 'pixel',
+  addons: { rack: false, battery: false, driveCount: 0 },
   fold: 1, board: true, step: 0,
 };
 
@@ -359,6 +362,17 @@ function applyFinish() {
   engrMat.color.setHex(f.e);
   edgeMat.opacity = S.finish === 'black' ? .4 : .16;
   edgeMat.color.setHex(S.finish === 'black' ? 0x6e6e72 : 0x000000);
+  if (S.engrMode === 'logo' && decals.length) {
+    const entry = getLogoTex();
+    if (entry) {
+      decals.forEach(d => {
+        if (d.isLogo && d.m?.material) {
+          d.m.material.map = entry.tex;
+          d.m.material.needsUpdate = true;
+        }
+      });
+    }
+  }
 }
 
 /* ───────── 2D helpers ───────── */
@@ -598,9 +612,37 @@ function breakoutGrid(x0, y0, x1, y1, pitch = 8) {
 }
 
 /* ───────── build state ───────── */
-let root = null, boardGroup = null, corkGroup = null;
+let root = null, boardGroup = null, corkGroup = null, addonsGroup = null;
 let panels = [], hinges = [], folds = {}, decals = [];
-let corkAnim = null;
+let corkAnim = null, addonAnim = null;
+const UNDER_BAY_H = 30;
+const DRV_W = 73, BAT_W = 80, BAY_GAP = 6;
+const addonFly = { rack: 0, under: 0, battery: 0 };
+const addonTarget = { rack: 0, under: 0, battery: 0 };
+let driveSlotFly = [];
+let driveSlotTarget = [];
+const screwMat = new THREE.MeshStandardMaterial({ color: 0xc2c6cc, metalness: 0.9, roughness: 0.24 });
+const easeOutCubic = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+function maxDriveCages() {
+  const { W } = dims();
+  const innerW = W - 2 * T - 10;
+  const availW = S.addons.battery ? innerW - (BAT_W + BAY_GAP) : innerW;
+  return Math.max(0, Math.floor((availW + BAY_GAP) / (DRV_W + BAY_GAP)));
+}
+function clampAddons() {
+  const mx = maxDriveCages();
+  if (S.addons.driveCount > mx) S.addons.driveCount = mx;
+  if (S.addons.driveCount < 0) S.addons.driveCount = 0;
+  while (driveSlotTarget.length < S.addons.driveCount) {
+    driveSlotFly.push(0);
+    driveSlotTarget.push(1);
+  }
+  for (let i = 0; i < driveSlotTarget.length; i++) {
+    driveSlotTarget[i] = i < S.addons.driveCount ? 1 : 0;
+  }
+}
+const hasUnderBay = () => !!(S.addons.battery || S.addons.driveCount > 0);
+const getUnderLift = (t) => UNDER_BAY_H * easeOutCubic(addonFly.under) * ease(t, 0.54, 0.74);
 let topLidGroup = null, pwrHitMesh = null, boardPwrGroup = null;
 
 // Shared unit geometries for fast mainboard & component instantiation (never disposed)
@@ -1092,6 +1134,92 @@ function buildCork(d, footCoords) {
   };
 }
 
+/* ───────── product logo texture (cached per finish) ───────── */
+const logoTexCache = new Map();
+let logoImg = null;
+let logoBBox = null;
+
+(function loadProductLogo() {
+  const img = new Image();
+  img.onload = () => {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 10) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    const pad = 2;
+    logoBBox = maxX >= minX
+      ? {
+          x: Math.max(0, minX - pad),
+          y: Math.max(0, minY - pad),
+          w: Math.min(w, maxX - minX + 1 + pad * 2),
+          h: Math.min(h, maxY - minY + 1 + pad * 2),
+        }
+      : { x: 0, y: 0, w, h };
+    logoImg = img;
+    logoTexCache.forEach(e => e.tex.dispose());
+    logoTexCache.clear();
+    if (S.engrMode === 'logo') invalidate();
+  };
+  img.src = 'icons/product-logo.png';
+})();
+
+function getLogoTex() {
+  if (!logoImg || !logoBBox) return null;
+  const key = S.finish;
+  let entry = logoTexCache.get(key);
+  if (entry) return entry;
+  const { x: sx, y: sy, w: sw, h: sh } = logoBBox;
+  const c = document.createElement('canvas');
+  c.width = sw; c.height = sh;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(logoImg, sx, sy, sw, sh, 0, 0, sw, sh);
+  if (S.finish === 'red') {
+    const imgData = ctx.getImageData(0, 0, sw, sh);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      d[i] = 248;
+      d[i + 1] = 248;
+      d[i + 2] = 246;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  } else if (S.finish === 'alu' || S.finish === 'white') {
+    const dark = S.finish === 'alu' ? [38, 38, 40] : [46, 46, 50];
+    const imgData = ctx.getImageData(0, 0, sw, sh);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const redness = Math.max(0, Math.min(1, (r - Math.max(g, b)) / 90));
+      const neutral = 1 - redness;
+      d[i]     = Math.round(r * redness + dark[0] * neutral);
+      d[i + 1] = Math.round(g * redness + dark[1] * neutral);
+      d[i + 2] = Math.round(b * redness + dark[2] * neutral);
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  entry = { tex, width: sw, height: sh };
+  logoTexCache.set(key, entry);
+  return entry;
+}
+
 /* ───────── engraving texture (cached by font + text) ───────── */
 const engrTexCache = new Map();
 
@@ -1129,17 +1257,26 @@ function getEngravingTex(text) {
 }
 
 function makeEngraving(text, maxW, hMM, onWall = false) {
-  const { tex, width, height } = getEngravingTex(text);
+  const isLogo = S.engrMode === 'logo';
+  const texEntry = isLogo ? getLogoTex() : getEngravingTex(text);
+  if (!texEntry) return null;
+  const { tex, width, height } = texEntry;
   let h = hMM, w = h * (width / height);
   if (w > maxW) { h *= maxW / w; w = maxW; }
   const mat = engrMat.clone();
   mat.map = tex;
-  mat.color = engrMat.color; // shared colour
+  if (isLogo) {
+    mat.color = new THREE.Color(0xffffff);
+    mat.roughness = 0.65;
+    mat.metalness = 0.05;
+  } else {
+    mat.color = engrMat.color; // shared colour
+  }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   if (onWall) m.rotation.y = Math.PI;
   else m.rotation.x = Math.PI; // face outside (-z) and read left-to-right
-  m.position.z = -0.06;
-  decals.push({ m, text, h, w });
+  m.position.z = -DECAL_OFFSET;
+  decals.push({ m, text: isLogo ? 'SecondHeart' : text, isLogo, h, w });
   return m;
 }
 
@@ -1149,6 +1286,431 @@ function disposeGroupGeometries(group, disposeMappedMats = false) {
     if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
     if (disposeMappedMats && o.material?.map) o.material.dispose();
   });
+}
+
+/* ───────── single-sheet metal expansion modules ───────── */
+function buildAddons(d) {
+  const { W, D, H } = d;
+  const wallH = H - T;
+  const group = new THREE.Group();
+  const aPanels = [];
+  const aHinges = [];
+  const updaters = [];
+
+  const addAPanel = (parent, shape, holes = []) => {
+    if (holes.length) shape.holes.push(...holes);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false, curveSegments: 4 });
+    const mesh = new THREE.Mesh(geo, caseMat);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.add(new THREE.LineSegments(shapeEdges(shape, T, 4), edgeMat));
+    parent.add(mesh);
+    aPanels.push({ mesh, shape });
+    return mesh;
+  };
+
+  const addAHinge = (parent, x, y, rotZ, len, slots = []) => {
+    const h = new THREE.Group();
+    h.position.set(x, y, 0);
+    h.rotation.z = rotZ;
+    parent.add(h);
+    const f = new THREE.Group();
+    h.add(f);
+    const bridges = hingeBridges(len, slots);
+    const pts = [];
+    for (const [b0, b1] of bridges) {
+      pts.push(new THREE.Vector3(b0, 0, T + 0.15), new THREE.Vector3(b1, 0, T + 0.15));
+    }
+    const lg = new THREE.BufferGeometry().setFromPoints(pts);
+    const line = new THREE.LineSegments(lg, bendMat);
+    line.computeLineDistances();
+    h.add(line);
+    aHinges.push({ h, f, bridges });
+    return f;
+  };
+
+  const makeGhostBox = (w, h, depth, mat = boardFill) => {
+    const m = new THREE.Mesh(UNIT_BOX_GEO, mat);
+    m.scale.set(w, h, depth);
+    m.add(new THREE.LineSegments(UNIT_BOX_EDGES, boardEdge));
+    return m;
+  };
+
+  // Small M3 hex/socket bolt head (axis along local Z)
+  const makeBolt = (r = 2.4, h = 1.6) => {
+    const m = new THREE.Mesh(UNIT_CYL_Z_GEO, screwMat);
+    m.scale.set(r, r, h);
+    m.castShadow = true;
+    return m;
+  };
+
+  // 1. Rack-Mount Ears (19" / 10" L-brackets, each unfolds on its OWN side so neither ever crosses the case)
+  const showRack = S.addons.rack || addonFly.rack > 0.001;
+  if (showRack) {
+    const earH = Math.max(wallH, 32);
+    const sideD = Math.min(46, D * 0.42);
+    const earW = 24;
+    const earSlots = hingeSlots(earH, { endB: 4, bridgeW: 4.5, targetSlot: 12 });
+
+    [-1, 1].forEach((side) => {
+      const ear = new THREE.Group();
+      group.add(ear);
+
+      const baseX0 = side === 1 ? 0 : -sideD;
+      const baseX1 = side === 1 ? sideD : 0;
+      const boltCoords = [
+        [side * (sideD * 0.36), earH * 0.28],
+        [side * (sideD * 0.36), earH * 0.72],
+        [side * (sideD * 0.76), earH * 0.50],
+      ];
+      const baseHoles = boltCoords.map(([bx, by]) => circ(bx, by, 1.8, 12));
+      const baseShape = rr(new THREE.Shape(), baseX0, 0, baseX1, earH, [2, 2, 2, 2], 6,
+        side === 1
+          ? { left: { slots: earSlots, d: TAB_SLOT_D } }
+          : { right: { slots: earSlots, d: TAB_SLOT_D } }
+      );
+      addAPanel(ear, baseShape, baseHoles);
+
+      const bolts = boltCoords.map(([bx, by]) => {
+        const b = makeBolt(2.5, 1.6);
+        b.position.set(bx, by, T + 0.8);
+        ear.add(b);
+        return b;
+      });
+
+      const f = addAHinge(ear, 0, earH / 2, side === 1 ? Math.PI / 2 : -Math.PI / 2, earH, earSlots);
+      const flangeHoles = [
+        slot(-earH * 0.27, earW * 0.55, 5.5, 10, 2.75),
+        slot( earH * 0.27, earW * 0.55, 5.5, 10, 2.75),
+      ];
+      addAPanel(f, flapShape(earH, earW, 2.5, { bottom: { slots: earSlots, d: TAB_SLOT_D } }), flangeHoles);
+
+      const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+      const qMounted = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, side * Math.PI / 2, 0));
+      // Left ear starts on LEFT side (in front of cork sheet), right ear starts on RIGHT side
+      const flatPos = new THREE.Vector3(side * (W / 2 + wallH + 46), 0, D / 2 + wallH + 22);
+
+      updaters.push((t) => {
+        const bend = ease(t, 0.22, 0.54);
+        // Wait until side walls have folded up (0.70 -> 0.86) before approaching the case walls
+        const move = ease(t, 0.82, 0.96);
+        const fly = easeOutCubic(addonFly.rack);
+        const flyInv = (1 - fly) * move;
+        const mountY = FEET + getUnderLift(t);
+        f.rotation.x = (Math.PI / 2) * bend;
+        ear.position.set(
+          THREE.MathUtils.lerp(flatPos.x, side * (W / 2), move) + side * 56 * flyInv,
+          THREE.MathUtils.lerp(flatPos.y, mountY, move) + 12 * flyInv,
+          THREE.MathUtils.lerp(flatPos.z, D / 2, move)
+        );
+        ear.quaternion.slerpQuaternions(qFlat, qMounted, move);
+
+        const boltIn = ease(addonFly.rack, 0.55, 1.0) * ease(t, 0.92, 1.0);
+        bolts.forEach(b => {
+          b.visible = move > 0.85 && addonFly.rack > 0.45;
+          b.position.z = T + 0.8 + (1 - boltIn) * 16;
+        });
+      });
+    });
+  }
+
+  // 2. Open Front Under-Case Expansion Bay (1× single folded aluminium plate, sits on the 4 cork feet directly under main case)
+  clampAddons();
+  const showBattery = S.addons.battery || addonFly.battery > 0.001;
+  const showDrives = Math.max(S.addons.driveCount, driveSlotFly.length);
+  const sledSpecs = [
+    ...(showBattery ? [{ type: 'battery', w: BAT_W }] : []),
+    ...Array.from({ length: showDrives }, (_, i) => ({ type: 'drive', idx: i, w: DRV_W })),
+  ];
+  const totalSledsW = sledSpecs.reduce((s, x) => s + x.w, 0) + Math.max(0, sledSpecs.length - 1) * BAY_GAP;
+  let curSlotX = -totalSledsW / 2;
+  const sledLayout = sledSpecs.map(spec => {
+    const cx = curSlotX + spec.w / 2;
+    curSlotX += spec.w + BAY_GAP;
+    return { ...spec, x: cx };
+  });
+
+  const underActive = sledLayout.length > 0 || addonFly.under > 0.001;
+  if (underActive) {
+    const bayW = W, bayD = D, bayH = UNDER_BAY_H - T;
+    const flangeW = 24, flangeD = 14;
+    const under = new THREE.Group();
+    under.rotation.x = -Math.PI / 2;
+    group.add(under);
+
+    const sideSlots = hingeSlots(bayD);
+    const backSlots = hingeSlots(bayW - 2 * T);
+    const flSlots = hingeSlots(flangeW, { endB: 3.5, bridgeW: 4, targetSlot: 10 });
+
+    // Bottom plate rests directly on the 4 cork feet (y = FEET); 4 corner foot-prong locator holes + cooling vents
+    const baseShape = rr(new THREE.Shape(), -bayW / 2, -bayD / 2, bayW / 2, bayD / 2, [0, 0, 0, 0], 6, {
+      left: { slots: sideSlots, d: BEND_SLOT_D },
+      right: { slots: sideSlots, d: BEND_SLOT_D },
+      top: { slots: backSlots, d: BEND_SLOT_D },
+    });
+    const baseHoles = [
+      ...vents(-bayW / 2 + 24, -bayD / 2 + 22, bayW / 2 - 24, bayD / 2 - 22, S.vents === 'none' ? 'dots' : S.vents, 96),
+      ...[[-W / 2 + 18, -D / 2 + 16], [-W / 2 + 18, D / 2 - 16], [W / 2 - 18, -D / 2 + 16], [W / 2 - 18, D / 2 - 16]]
+        .map(([fx, fy]) => circ(fx, fy, 2.2, 12)),
+    ];
+    addAPanel(under, baseShape, baseHoles);
+
+    // Left & Right side walls + 4 top mounting flanges with M3 bolts that fasten flush into main case underside
+    const sideFolds = [];
+    const flangeFolds = [];
+    const underBolts = [];
+    [[-bayW / 2, Math.PI / 2], [bayW / 2, -Math.PI / 2]].forEach(([x, rz]) => {
+      const wf = addAHinge(under, x, 0, rz, bayD, sideSlots);
+      sideFolds.push(wf);
+      const wShape = flapShape(bayD, bayH, 2, { bottom: { slots: sideSlots, d: BEND_SLOT_D } });
+      const wHoles = [
+        slot(-bayD * 0.25, bayH * 0.5, 36, 5.5, 2.75),
+        slot( bayD * 0.25, bayH * 0.5, 36, 5.5, 2.75),
+      ];
+      addAPanel(wf, wShape, wHoles);
+
+      [-bayD * 0.34, bayD * 0.34].forEach(fx => {
+        const ff = addAHinge(wf, fx, bayH, 0, flangeW, flSlots);
+        flangeFolds.push(ff);
+        addAPanel(ff, flapShape(flangeW, flangeD, 2, { bottom: { slots: flSlots, d: CLAMP_SLOT_D } }), [
+          circ(0, flangeD * 0.55, 1.8, 12),
+        ]);
+        const b = makeBolt(2.5, 1.6);
+        b.position.set(0, flangeD * 0.55, -0.8);
+        ff.add(b);
+        underBolts.push(b);
+      });
+    });
+
+    // Rear wall with one cable cutout per active sled (USB-C for battery, dual SATA for each drive cage)
+    const backFold = addAHinge(under, 0, bayD / 2, 0, bayW - 2 * T, backSlots);
+    const backHoles = sledLayout.map(sl =>
+      sl.type === 'battery'
+        ? slot(sl.x, bayH * 0.48, 36, 10, 4)
+        : slot(sl.x, bayH * 0.48, 48, 14, 4)
+    );
+    addAPanel(backFold, flapShape(bayW - 2 * T, bayH, 2, { bottom: { slots: backSlots, d: BEND_SLOT_D } }), backHoles);
+
+    const flatZ = D / 2 + wallH + bayD / 2 + bayH + 34;
+
+    updaters.push((t) => {
+      // Fold cleanly in front of case first, then slide underneath ONLY after main case has lifted (0.54->0.74) & front wall folded up
+      const sFold = ease(t, 0.36, 0.62);
+      const bFold = ease(t, 0.40, 0.64);
+      const flFold = ease(t, 0.58, 0.74);
+      const moveZ = ease(t, 0.74, 0.90);
+      const seatY = ease(t, 0.88, 0.95);
+      const fly = easeOutCubic(addonFly.under);
+      const flyInv = (1 - fly) * moveZ;
+
+      sideFolds.forEach(f => f.rotation.x = (Math.PI / 2) * sFold);
+      backFold.rotation.x = (Math.PI / 2) * bFold;
+      flangeFolds.forEach(f => f.rotation.x = (Math.PI / 2) * flFold);
+
+      // Hover slightly above cork feet while sliding in, then seat gently onto y = FEET
+      const hoverClear = Math.sin(moveZ * Math.PI) * 5 * (1 - seatY) + (1 - fly) * 6 * moveZ;
+      const baseY = THREE.MathUtils.lerp(0, FEET, ease(t, 0.68, 0.80));
+      under.position.set(
+        0,
+        baseY + hoverClear,
+        THREE.MathUtils.lerp(flatZ, 0, moveZ) + (D * 0.65 + 48) * flyInv
+      );
+
+      const boltIn = ease(addonFly.under, 0.60, 1.0) * ease(t, 0.90, 0.99);
+      underBolts.forEach(b => {
+        b.visible = moveZ > 0.88 && addonFly.under > 0.50;
+        b.position.z = -0.8 - (1 - boltIn) * 12;
+      });
+    });
+  }
+
+  // 3. Slide-in Battery-Pack Tray (slides into the open front of the under-case)
+  const batLayout = sledLayout.find(s => s.type === 'battery');
+  if (batLayout) {
+    const sledW = BAT_W;
+    const sledD = Math.min(132, D - 14);
+    const sledH = 20;
+    const sled = new THREE.Group();
+    sled.rotation.x = -Math.PI / 2;
+    group.add(sled);
+
+    const sideSlots = hingeSlots(sledD);
+    const endSlots = hingeSlots(sledW - 2);
+
+    const baseShape = rr(new THREE.Shape(), -sledW / 2, -sledD / 2, sledW / 2, sledD / 2, [0, 0, 0, 0], 6, {
+      left: { slots: sideSlots, d: BEND_SLOT_D },
+      right: { slots: sideSlots, d: BEND_SLOT_D },
+      bottom: { slots: endSlots, d: BEND_SLOT_D },
+      top: { slots: endSlots, d: BEND_SLOT_D },
+    });
+    addAPanel(sled, baseShape, [
+      ...vents(-sledW / 2 + 10, -sledD / 2 + 12, sledW / 2 - 10, sledD / 2 - 12, 'slots', 36),
+    ]);
+
+    const sideFolds = [];
+    [[-sledW / 2, Math.PI / 2], [sledW / 2, -Math.PI / 2]].forEach(([x, rz]) => {
+      const wf = addAHinge(sled, x, 0, rz, sledD, sideSlots);
+      sideFolds.push(wf);
+      addAPanel(wf, flapShape(sledD, sledH, 2, { bottom: { slots: sideSlots, d: BEND_SLOT_D } }), [
+        slot(-sledD * 0.24, sledH * 0.5, 22, 4.5, 2.25),
+        slot( sledD * 0.24, sledH * 0.5, 22, 4.5, 2.25),
+      ]);
+    });
+
+    const frontFold = addAHinge(sled, 0, -sledD / 2, Math.PI, sledW - 2, endSlots);
+    addAPanel(frontFold, flapShape(sledW - 2, 16, 2, { bottom: { slots: endSlots, d: BEND_SLOT_D } }), [
+      slot(0, 9.5, 24, 5.5, 2.75),
+    ]);
+    const rearFold = addAHinge(sled, 0, sledD / 2, 0, sledW - 2, endSlots);
+    addAPanel(rearFold, flapShape(sledW - 2, 14, 2, { bottom: { slots: endSlots, d: BEND_SLOT_D } }), [
+      slot(0, 7.5, 20, 6.5, 3),
+    ]);
+
+    const batGhost = new THREE.Group();
+    const packMesh = makeGhostBox(sledW - 6, sledH - 2, sledD - 8, boardFill);
+    batGhost.add(packMesh);
+    const usbc = makeGhostBox(10, 4, 3, boardAccentMat);
+    usbc.position.set(0, 0, -(sledD - 8) / 2 - 1);
+    batGhost.add(usbc);
+    group.add(batGhost);
+
+    const slotX = batLayout.x;
+    const stageZ = D / 2 + sledD / 2 + 28;
+    const finalZ = D / 2 - sledD / 2 - 4;
+    const flatX = -(W / 2 + wallH + sledW / 2 + sledH + 46);
+    const flatZ = D / 2 + wallH + sledD / 2 + 64;
+
+    updaters.push((t) => {
+      // 2-stage L-path: fold flat -> line up IN FRONT of open bay -> slide straight in along -Z (never crosses side walls!)
+      const sFold = ease(t, 0.24, 0.54);
+      const stageT = ease(t, 0.54, 0.82);
+      const insertT = ease(t, 0.86, 0.98);
+      const slideIn = easeOutCubic(addonFly.battery);
+      const slideOut = (1 - slideIn) * insertT;
+
+      sideFolds.forEach(f => f.rotation.x = (Math.PI / 2) * sFold);
+      frontFold.rotation.x = (Math.PI / 2) * sFold;
+      rearFold.rotation.x = (Math.PI / 2) * sFold;
+
+      const cx = THREE.MathUtils.lerp(flatX, slotX, stageT);
+      const cy = THREE.MathUtils.lerp(0, FEET + T + 0.5, stageT);
+      const stagedZ = THREE.MathUtils.lerp(flatZ, stageZ, stageT);
+      const cz = THREE.MathUtils.lerp(stagedZ, finalZ, insertT) + (stageZ - finalZ) * slideOut;
+      sled.position.set(cx, cy, cz);
+      sled.visible = addonFly.battery > 0.001 || insertT < 0.05;
+
+      const gFade = ease(t, 0.44, 0.60);
+      batGhost.position.set(cx, cy + T + (sledH - 2) / 2, cz);
+      batGhost.visible = S.board && gFade > 0.01 && addonFly.battery > 0.001;
+    });
+  }
+
+  // 4. Slide-in 2× 2.5" SSD/HDD Cages (up to maxDriveCages() side-by-side inside the open under-case)
+  const driveLayouts = sledLayout.filter(s => s.type === 'drive');
+  const rackExtra = showRack ? 120 : 0;
+  driveLayouts.forEach((dl, di) => {
+    const drvW = DRV_W, drvD = Math.min(106, D - 14), drvH = 24;
+    const drv = new THREE.Group();
+    drv.rotation.x = -Math.PI / 2;
+    group.add(drv);
+
+    const sideSlots = hingeSlots(drvD);
+    const backSlots = hingeSlots(drvW - 2);
+    const topSlots = hingeSlots(drvD - 6);
+
+    const baseShape = rr(new THREE.Shape(), -drvW / 2, -drvD / 2, drvW / 2, drvD / 2, [0, 0, 0, 0], 6, {
+      left: { slots: sideSlots, d: BEND_SLOT_D },
+      right: { slots: sideSlots, d: BEND_SLOT_D },
+      top: { slots: backSlots, d: BEND_SLOT_D },
+    });
+    addAPanel(drv, baseShape, [
+      ...vents(-drvW / 2 + 10, -drvD / 2 + 12, drvW / 2 - 10, drvD / 2 - 12, 'dots', 48),
+    ]);
+
+    const sideFolds = [];
+    let topBridgeFold = null;
+    [[-drvW / 2, Math.PI / 2, false], [drvW / 2, -Math.PI / 2, true]].forEach(([x, rz, hasTopLid]) => {
+      const wf = addAHinge(drv, x, 0, rz, drvD, sideSlots);
+      sideFolds.push(wf);
+      const wShape = flapShape(drvD, drvH, 2, {
+        bottom: { slots: sideSlots, d: BEND_SLOT_D },
+        ...(hasTopLid ? { top: { slots: topSlots, d: BEND_SLOT_D } } : {}),
+      });
+      const wHoles = [
+        slot(-34, 6.2, 8, 3.0, 1.5),
+        slot( 34, 6.2, 8, 3.0, 1.5),
+        slot(-34, 17.2, 8, 3.0, 1.5),
+        slot( 34, 17.2, 8, 3.0, 1.5),
+        slot(0, 11.7, 32, 5.0, 2.5),
+      ];
+      addAPanel(wf, wShape, wHoles);
+
+      if (hasTopLid) {
+        topBridgeFold = addAHinge(wf, 0, drvH, 0, drvD - 6, topSlots);
+        addAPanel(topBridgeFold, flapShape(drvD - 6, drvW, 2, { bottom: { slots: topSlots, d: BEND_SLOT_D } }), [
+          ...vents(-(drvD - 24) / 2, 10, (drvD - 24) / 2, drvW - 10, 'dots', 40),
+        ]);
+      }
+    });
+
+    const backFold = addAHinge(drv, 0, drvD / 2, 0, drvW - 2, backSlots);
+    addAPanel(backFold, flapShape(drvW - 2, drvH, 2, { bottom: { slots: backSlots, d: BEND_SLOT_D } }), [
+      slot(0, 6.2, 44, 6.0, 3),
+      slot(0, 17.2, 44, 6.0, 3),
+    ]);
+
+    const driveGhosts = new THREE.Group();
+    [6.2, 17.2].forEach(cy => {
+      const ssd = makeGhostBox(69.8, 8.2, Math.min(98, drvD - 6), boardFill);
+      ssd.position.set(0, cy, 0);
+      driveGhosts.add(ssd);
+      const conn = makeGhostBox(38, 3.2, 3, boardAccentMat);
+      conn.position.set(0, cy, -(Math.min(98, drvD - 6)) / 2 - 1);
+      driveGhosts.add(conn);
+    });
+    group.add(driveGhosts);
+
+    const slotX = dl.x;
+    const stageZ = D / 2 + drvD / 2 + 28;
+    const finalZ = D / 2 - drvD / 2 - 4;
+    const flatX = W / 2 + wallH + drvW / 2 + drvH + 46 + rackExtra;
+    const flatZ = D / 2 + wallH + drvD / 2 + 54 + di * (drvD + drvH + 26);
+
+    updaters.push((t) => {
+      // 2-stage L-path: fold flat -> line up IN FRONT of open bay -> slide straight in along -Z (never crosses side walls!)
+      const sFold = ease(t, 0.24, 0.54);
+      const tFold = ease(t, 0.52, 0.72);
+      const stageT = ease(t, 0.54, 0.82);
+      const insertT = ease(t, 0.86, 0.98);
+      const p = driveSlotFly[di] ?? 0;
+      const slideIn = easeOutCubic(p);
+      const slideOut = (1 - slideIn) * insertT;
+
+      sideFolds.forEach(f => f.rotation.x = (Math.PI / 2) * sFold);
+      backFold.rotation.x = (Math.PI / 2) * sFold;
+      if (topBridgeFold) topBridgeFold.rotation.x = (Math.PI / 2) * tFold;
+
+      const cx = THREE.MathUtils.lerp(flatX, slotX, stageT);
+      const cy = THREE.MathUtils.lerp(0, FEET + T + 0.5, stageT);
+      const stagedZ = THREE.MathUtils.lerp(flatZ, stageZ, stageT);
+      const cz = THREE.MathUtils.lerp(stagedZ, finalZ, insertT) + (stageZ - finalZ) * slideOut;
+      drv.position.set(cx, cy, cz);
+      drv.visible = p > 0.001 || insertT < 0.05;
+
+      const gFade = ease(t, 0.44, 0.60);
+      driveGhosts.position.set(cx, cy + T, cz);
+      driveGhosts.visible = S.board && gFade > 0.01 && p > 0.001;
+    });
+  });
+
+  return {
+    group,
+    panels: aPanels,
+    hinges: aHinges,
+    update(t) {
+      for (const fn of updaters) fn(t);
+      group.updateMatrixWorld(true);
+    },
+  };
 }
 
 /* ───────── case build ───────── */
@@ -1165,6 +1727,10 @@ function build() {
     disposeGroupGeometries(corkGroup, false);
     scene.remove(corkGroup);
   }
+  if (addonsGroup) {
+    disposeGroupGeometries(addonsGroup, false);
+    scene.remove(addonsGroup);
+  }
 
   panels = []; hinges = []; decals = [];
   topLidGroup = null; pwrHitMesh = null; boardPwrGroup = null;
@@ -1179,7 +1745,8 @@ function build() {
   const d = dims();
   const { W, D, H } = d;
   const text = S.text.trim();
-  const engr = text ? S.engr : null;
+  const hasEngr = S.engrMode === 'logo' || (S.engrMode === 'text' && !!text);
+  const engr = hasEngr ? S.engr : null;
 
   const B = buildBoard(d);
   boardGroup = B.g;
@@ -1196,6 +1763,10 @@ function build() {
   corkAnim = buildCork(d, footCoords);
   corkGroup = corkAnim.g;
   scene.add(corkGroup);
+
+  addonAnim = buildAddons(d);
+  addonsGroup = addonAnim.group;
+  scene.add(addonsGroup);
 
   const wallH = H - T;
   const ymid = wallH / 2;
@@ -1309,8 +1880,10 @@ function build() {
     addTabs(f, 'Front', true);
     if (engr === 'front') {
       const m = makeEngraving(text, fbW - 30, Math.min(9, (wallH - LIP) * .45), true);
-      m.position.set(0, (wallH - LIP) / 2, -0.06);
-      f.add(m);
+      if (m) {
+        m.position.set(0, (wallH - LIP) / 2, -DECAL_OFFSET);
+        f.add(m);
+      }
     }
   }
 
@@ -1344,21 +1917,23 @@ function build() {
     let topDecal = null;
     if (engr === 'top') {
       const m = makeEngraving(text, W / 2 - 26, 10, false);
-      const g = m.geometry.parameters;
-      let ex = -W / 2 + 14 + g.width / 2;
-      let ey = 14 + g.height / 2;
-      if (hasPwr) {
-        const padR = pwrR + 5;
-        const nearX = Math.max(ex - g.width / 2, Math.min(pwrTx, ex + g.width / 2));
-        const nearY = Math.max(ey - g.height / 2, Math.min(pwrTy, ey + g.height / 2));
-        if (Math.hypot(pwrTx - nearX, pwrTy - nearY) < padR) {
-          const altY = pwrTy + padR + g.height / 2 + 2;
-          ey = (altY + g.height / 2 <= D - 12) ? altY : (D - 14 - g.height / 2);
+      if (m) {
+        const g = m.geometry.parameters;
+        let ex = -W / 2 + 14 + g.width / 2;
+        let ey = 14 + g.height / 2;
+        if (hasPwr) {
+          const padR = pwrR + 5;
+          const nearX = Math.max(ex - g.width / 2, Math.min(pwrTx, ex + g.width / 2));
+          const nearY = Math.max(ey - g.height / 2, Math.min(pwrTy, ey + g.height / 2));
+          if (Math.hypot(pwrTx - nearX, pwrTy - nearY) < padR) {
+            const altY = pwrTy + padR + g.height / 2 + 2;
+            ey = (altY + g.height / 2 <= D - 12) ? altY : (D - 14 - g.height / 2);
+          }
         }
+        m.position.set(ex, ey, -DECAL_OFFSET);
+        tf.add(m);
+        topDecal = m;
       }
-      m.position.set(ex, ey, -0.06);
-      tf.add(m);
-      topDecal = m;
     }
     let pwrBtnGroup = null;
     if (hasPwr) {
@@ -1391,8 +1966,10 @@ function build() {
     }), holes, side);
     if (engrHere) {
       const m = makeEngraving(text, D - 40, Math.min(9, wallH * .4), true);
-      m.position.set(0, wallH / 2, -0.06);
-      f.add(m);
+      if (m) {
+        m.position.set(0, wallH / 2, -DECAL_OFFSET);
+        f.add(m);
+      }
     }
   });
 
@@ -1491,10 +2068,11 @@ function applyFold(t) {
     f.position.z = T * tabFold;
   });
 
-  // Lift bottom plate as metal feet bend down, then press down onto cork feet (0.31 -> 0.44)
-  const liftUp = ease(t, 0.04, 0.26);
-  const pressFoot = ease(t, 0.31, 0.44);
-  const rootY = liftUp * (FEET + 6) - pressFoot * 6;
+  // Lift bottom plate high enough (FEET + 8 = 13 mm, prong tips at 8.8 mm) so 5 mm cork feet glide cleanly UNDERNEATH without clipping
+  const liftUp = ease(t, 0.04, 0.22);
+  const pressFoot = ease(t, 0.32, 0.44);
+  const baseRootY = liftUp * (FEET + 8) - pressFoot * 8;
+  const rootY = baseRootY + getUnderLift(t);
   root.position.y = rootY;
 
   // Phase 3 (0.38 -> 0.64): Mainboard appears & lowers onto the cork base pad, then metal clamp lips fold (-90°) over PCB
@@ -1523,7 +2101,7 @@ function applyFold(t) {
   folds.top.forEach(f => {
     f.rotation.x = A * topFold;
     if (f.userData?.topMesh) f.userData.topMesh.position.z = -T * topFold;
-    if (f.userData?.topDecal) f.userData.topDecal.position.z = -0.06 - T * topFold;
+    if (f.userData?.topDecal) f.userData.topDecal.position.z = -DECAL_OFFSET - T * topFold;
     if (f.userData?.pwrBtnGroup) f.userData.pwrBtnGroup.position.z = -T * topFold;
   });
   folds.lip.forEach(f => f.rotation.x = A * ease(t, 0.93, 1.00));
@@ -1554,14 +2132,13 @@ function applyFold(t) {
     const pyBase = THREE.MathUtils.lerp(0, rootY + T, padMove);
     padMesh.position.set(px, pyBase + pyLift, pz);
 
-    // 4 slotted cork feet pop out of sheet, slide under the 4 bent metal prongs, and press/skewer up
-    const footMove = ease(t, 0.14, 0.31);
+    // 4 slotted cork feet glide cleanly along the ground (y <= 1.2 mm, top <= 6.2 mm < 8.8 mm prong tips) UNDERNEATH the lifted bottom plate
+    const footMove = ease(t, 0.18, 0.32);
     footMeshes.forEach(fm => {
       const fx = THREE.MathUtils.lerp(fm.startX, fm.targetX, footMove);
       const fz = THREE.MathUtils.lerp(fm.startZ, fm.targetZ, footMove);
-      const fyPop = pop * (1 - footMove) * 16 + Math.sin(footMove * Math.PI) * 14;
-      const fyPress = pressFoot * (rootY - FEET);
-      fm.mesh.position.set(fx, fyPop + fyPress, fz);
+      const fyGlide = Math.sin(footMove * Math.PI) * 1.2;
+      fm.mesh.position.set(fx, fyGlide, fz);
     });
 
     // Stepped Cork Power Button pops out right at the beginning (0.14 -> 0.43) in a high arc well above
@@ -1585,6 +2162,8 @@ function applyFold(t) {
       pc.mesh.rotation.x = THREE.MathUtils.lerp(-Math.PI / 2, lidWorldRotX, moveXZ);
     }
   }
+
+  if (addonAnim) addonAnim.update(t);
 }
 
 /* ───────── flat-pattern / specs ───────── */
@@ -1630,7 +2209,9 @@ function computeNet() {
   let area = 0;
   const bb = new THREE.Box2();
   const tmp = new THREE.Vector3();
-  for (const { mesh, shape } of panels) {
+  const allPanels = addonAnim ? [...panels, ...addonAnim.panels] : panels;
+  const allHinges = addonAnim ? [...hinges, ...addonAnim.hinges] : hinges;
+  for (const { mesh, shape } of allPanels) {
     const m = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
     const pts = shape.extractPoints(4);
     area += Math.abs(THREE.ShapeUtils.area(pts.shape));
@@ -1641,7 +2222,7 @@ function computeNet() {
       loops.push(l);
     });
   }
-  for (const { h, bridges } of hinges) {
+  for (const { h, bridges } of allHinges) {
     const m = new THREE.Matrix4().multiplyMatrices(inv, h.matrixWorld);
     for (const [b0, b1] of bridges) {
       const a = new THREE.Vector3(b0, 0, 0).applyMatrix4(m), b = new THREE.Vector3(b1, 0, 0).applyMatrix4(m);
@@ -1760,9 +2341,7 @@ async function exportBlenderGLB() {
   if (exportingGLB) return;
   exportingGLB = true;
   const glbBtn = $('#glbBtn');
-  const glbToolBtn = $('#glbToolBtn');
   if (glbBtn) glbBtn.disabled = true;
-  if (glbToolBtn) glbToolBtn.disabled = true;
   toast('Exportiere geriggtes 3D-Modell (.glb)…');
   await new Promise(r => setTimeout(r, 20));
 
@@ -2116,7 +2695,6 @@ async function exportBlenderGLB() {
     tempTexs.forEach(t => t.dispose());
     exportingGLB = false;
     if (glbBtn) glbBtn.disabled = false;
-    if (glbToolBtn) glbToolBtn.disabled = false;
   }
 }
 
@@ -2130,7 +2708,9 @@ const invalidatePwr = () => { pwrDirty = true; };
 
 function updateReadout() {
   const { W, D, H } = dims();
-  $('#readout').textContent = `${Math.round(W)} × ${Math.round(D)} × ${Math.round(H)} MM`;
+  const totalH = H + (hasUnderBay() ? UNDER_BAY_H : 0);
+  $('#readout').textContent = `${Math.round(W)} × ${Math.round(D)} × ${Math.round(totalH)} MM`;
+  if (typeof syncAddons === 'function') syncAddons();
 }
 
 function setRangeFill(r) {
@@ -2342,6 +2922,7 @@ function seg(id, key, after) {
 seg('#tileSeg', 'tile');
 seg('#pwrSeg', 'pwrType', () => { clampPwr(); syncPwrUI(); });
 seg('#ventSeg', 'vents', () => syncPwrUI());
+const syncEngrMode = seg('#engrModeSeg', 'engrMode', () => syncEngrOptions());
 const syncEngr = seg('#engrSeg', 'engr');
 seg('#fontSeg', 'font');
 
@@ -2523,8 +3104,6 @@ function syncIOSides() {
     const on = !!S.ioSides[b.dataset.side];
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on);
-    const dot = b.querySelector('b');
-    if (dot) dot.textContent = on ? '●' : '○';
   });
 }
 ioSidesEl.addEventListener('click', e => {
@@ -2558,7 +3137,9 @@ const engrText = $('#engrText');
 engrText.value = S.text;
 engrText.addEventListener('input', () => { S.text = engrText.value; syncEngrOptions(); invalidate(); });
 function syncEngrOptions() {
-  const has = !!S.text.trim();
+  const isText = S.engrMode === 'text';
+  const has = S.engrMode === 'logo' || (isText && !!S.text.trim());
+  $('#engrTextWrap').hidden = !isText;
   $('#engrOpts').hidden = !has;
   const allowed = { top: true, front: !S.ioSides.front, side: !S.ioSides.right };
   $$('#engrSeg button').forEach(b => {
@@ -2567,9 +3148,71 @@ function syncEngrOptions() {
     b.title = isAllowed ? '' : 'Durch Anschlüsse belegt';
   });
   if (!allowed[S.engr]) S.engr = 'top';
+  syncEngrMode();
   syncEngr();
 }
 syncEngrOptions();
+
+// expansion addons (single-sheet metal modules)
+const addonListEl = $('#addonList');
+const driveCardEl = $('#driveCard');
+const driveDecEl = $('#driveDec');
+const driveIncEl = $('#driveInc');
+const driveCountValEl = $('#driveCountVal');
+const driveMaxTagEl = $('#driveMaxTag');
+const driveInfoEl = $('#driveInfo');
+
+function syncAddons() {
+  clampAddons();
+  if (addonListEl) {
+    addonListEl.querySelectorAll('.addon-card[data-addon]').forEach(b => {
+      const on = !!S.addons[b.dataset.addon];
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+  }
+  const mx = maxDriveCages();
+  const cnt = S.addons.driveCount;
+  if (driveCardEl) driveCardEl.classList.toggle('on', cnt > 0);
+  if (driveCountValEl) driveCountValEl.textContent = String(cnt);
+  if (driveMaxTagEl) driveMaxTagEl.textContent = `Max. ${mx}`;
+  if (driveInfoEl) driveInfoEl.textContent = `${cnt * 2}× 2.5" Slots`;
+  if (driveDecEl) driveDecEl.disabled = cnt <= 0;
+  if (driveIncEl) driveIncEl.disabled = cnt >= mx;
+}
+if (addonListEl) {
+  addonListEl.addEventListener('click', e => {
+    const b = e.target.closest('.addon-card[data-addon]'); if (!b) return;
+    const k = b.dataset.addon;
+    S.addons[k] = !S.addons[k];
+    clampAddons();
+    addonTarget[k] = S.addons[k] ? 1 : 0;
+    addonTarget.under = hasUnderBay() ? 1 : 0;
+    syncAddons();
+    if (S.addons[k]) invalidate(); // turning ON builds immediately so it can fly in
+  });
+}
+if (driveDecEl) {
+  driveDecEl.onclick = () => {
+    if (S.addons.driveCount <= 0) return;
+    S.addons.driveCount--;
+    clampAddons();
+    addonTarget.under = hasUnderBay() ? 1 : 0;
+    syncAddons();
+  };
+}
+if (driveIncEl) {
+  driveIncEl.onclick = () => {
+    const mx = maxDriveCages();
+    if (S.addons.driveCount >= mx) return;
+    S.addons.driveCount++;
+    clampAddons();
+    addonTarget.under = 1;
+    syncAddons();
+    invalidate();
+  };
+}
+syncAddons();
 
 // steps
 const dotsEl = $('#dots');
@@ -2591,7 +3234,7 @@ function goStep(i) {
   $('#nextBtn').classList.toggle('final', last);
   if (last) renderSpecs();
   // show what matters for the step
-  if (S.step === 1 || S.step === 2) { setFold(1, true); }
+  if (S.step === 1 || S.step === 2 || S.step === 5) { setFold(1, true); }
   if (S.step === 4 && S.engr === 'top') setFold(1, true);
 }
 $('#prevBtn').onclick = () => goStep(S.step - 1);
@@ -2608,6 +3251,11 @@ function renderSpecs() {
   const activeSides = Object.entries(S.ioSides).filter(([, v]) => v).map(([k]) => SIDE_NAMES[k]);
   const ioSummary = activeSides.length ? `${activeSides.join(', ')} (${S.tile} mm)` : 'Keine';
   const pwrSummary = S.pwrType === 'none' ? 'Keiner' : `Steck-Kork Ø ${S.pwrType} mm (X ${S.pwrX} · Y ${S.pwrY} mm)`;
+  const activeAddons = [];
+  if (S.addons.rack) activeAddons.push(ADDON_NAMES.rack);
+  if (S.addons.battery) activeAddons.push(ADDON_NAMES.battery);
+  if (S.addons.driveCount > 0) activeAddons.push(`Unterbau + ${S.addons.driveCount}× Drive-Bay (${S.addons.driveCount * 2}× 2.5")`);
+  const addonSummary = activeAddons.length ? activeAddons.join(', ') : 'Keine';
   const curPreset = LAPTOP_PRESETS.find(p => p.id === S.presetId);
   const rows = [
     ['Gehäuse', `${Math.round(W)}×${Math.round(D)}×${Math.round(H)}`, true],
@@ -2617,17 +3265,18 @@ function renderSpecs() {
     ['Farbe', FINISH[S.finish].n],
     ['Gewicht', `≈ ${Math.round(grams)} g Alu + Kork`],
     ['Startknopf', pwrSummary],
+    ['Erweiterungen', addonSummary],
     ['Biegekanten', 'Schlitz-Scharniere (Handbiegen)'],
     ['Mainboard-Halt', 'Korkbett + 4 × Biege-Klammer'],
     ['Standfüße', '4 × Biege-Dorn + Steck-Kork'],
     ['IO-Raster', ioSummary],
   ];
-  if (S.text.trim()) rows.splice(4, 0, ['Gravur', S.text.trim()]);
+  if (S.engrMode === 'logo') rows.splice(4, 0, ['Gravur', 'SecondHeart Logo']);
+  else if (S.engrMode === 'text' && S.text.trim()) rows.splice(4, 0, ['Gravur', S.text.trim()]);
   $('#specs').innerHTML = rows.map(([k, v, big]) => `<dt>${k}</dt><dd${big ? ' class="big"' : ''}>${v}</dd>`).join('');
 }
 $('#svgBtn').onclick = exportSVG;
 if ($('#glbBtn')) $('#glbBtn').onclick = exportBlenderGLB;
-if ($('#glbToolBtn')) $('#glbToolBtn').onclick = exportBlenderGLB;
 
 let toastT;
 function toast(msg) {
@@ -2748,6 +3397,57 @@ function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (dirty) { build(); dirty = false; pwrDirty = false; }
   else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; }
+
+  let addonAnimating = false;
+  let needsAddonCleanup = false;
+  const stepFly = (cur, tgt, dur) => {
+    if (Math.abs(tgt - cur) < 0.0005) return tgt;
+    const dir = Math.sign(tgt - cur);
+    const next = cur + dir * (dt / dur);
+    return (dir > 0 ? Math.min(tgt, next) : Math.max(tgt, next));
+  };
+
+  // Wait for under-case to be mostly seated (> 0.65) before sliding new sleds IN so they never collide with the moving under-case
+  const underReadyForSleds = addonFly.under > 0.65;
+  for (const k of ['rack', 'battery']) {
+    const prev = addonFly[k];
+    const tgt = (k === 'battery' && addonTarget.battery === 1 && !underReadyForSleds) ? prev : addonTarget[k];
+    const next = stepFly(prev, tgt, 0.50);
+    if (next !== prev) {
+      addonFly[k] = next;
+      addonAnimating = true;
+      if (addonTarget[k] === 0 && next === 0) needsAddonCleanup = true;
+    }
+  }
+  for (let i = 0; i < driveSlotFly.length; i++) {
+    const prev = driveSlotFly[i];
+    const tgt = (driveSlotTarget[i] === 1 && !underReadyForSleds) ? prev : driveSlotTarget[i];
+    const next = stepFly(prev, tgt, 0.50);
+    if (next !== prev) {
+      driveSlotFly[i] = next;
+      addonAnimating = true;
+      if (driveSlotTarget[i] === 0 && next === 0) needsAddonCleanup = true;
+    }
+  }
+  // When removing the last under-case module, wait until all sleds have slid out completely (< 0.25) before detaching under-case
+  const sledsClear = addonFly.battery < 0.25 && driveSlotFly.every(v => v < 0.25);
+  const underGoal = hasUnderBay() ? 1 : (sledsClear ? 0 : addonFly.under);
+  const prevUnder = addonFly.under;
+  const nextUnder = stepFly(prevUnder, underGoal, 0.52);
+  if (nextUnder !== prevUnder) {
+    addonFly.under = nextUnder;
+    addonAnimating = true;
+    if (!hasUnderBay() && nextUnder === 0) needsAddonCleanup = true;
+  }
+
+  if (needsAddonCleanup) {
+    while (driveSlotFly.length > S.addons.driveCount && driveSlotTarget[driveSlotFly.length - 1] === 0 && driveSlotFly[driveSlotFly.length - 1] === 0) {
+      driveSlotFly.pop();
+      driveSlotTarget.pop();
+    }
+    invalidate();
+  }
+  if (addonAnimating && root) applyFold(S.fold);
 
   if (foldTarget !== null) {
     const speed = playing ? 0.22 : 0.9;
