@@ -29,8 +29,13 @@
   --mute-soft: #5c5c61;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
+  --white: #ffffff;
+  --btn-light: #ededed;
+  --btn-light-hover: #f2f2f2;
   --red: #ef233c;
   --r: 4px;
+  --pad-x: 12px;
+  --gap: 12px;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
   --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
@@ -111,15 +116,15 @@ a:focus-visible {
 /* Milky-white floating topbar (centered across entire viewport) */
 .topbar {
   position: fixed;
-  top: max(16px, env(safe-area-inset-top));
+  top: max(12px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 16px;
-  width: min(680px, calc(100% - 32px));
+  gap: 12px;
+  width: min(680px, calc(100% - 24px));
   padding: 7px 7px 7px 16px;
   background: rgba(255, 255, 255, 0.72);
   color: #0b0b0c;
@@ -174,7 +179,7 @@ a:focus-visible {
   padding: 0 14px;
   font-size: 12px;
   font-weight: 500;
-  color: #f6f6f5;
+  color: #f5f5f5;
   background: #0b0b0c;
   border-radius: var(--r);
   text-decoration: none;
@@ -193,7 +198,7 @@ a:focus-visible {
 
 .readout {
   position: absolute;
-  top: calc(max(16px, env(safe-area-inset-top)) + 54px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 50px);
   left: 50%;
   transform: translateX(-50%);
   font-family: var(--mono);
@@ -205,7 +210,7 @@ a:focus-visible {
 
 .tools {
   position: absolute;
-  left: 16px;
+  left: var(--pad-x);
   top: 50%;
   transform: translateY(-50%);
   z-index: 12;
@@ -234,7 +239,7 @@ a:focus-visible {
 }
 
 .icon-btn.is-on {
-  background: #ededed;
+  background: var(--btn-light);
   color: var(--ink-inv);
 }
 
@@ -242,9 +247,9 @@ a:focus-visible {
 .fold {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  bottom: 12px;
   transform: translateX(-50%);
-  width: min(440px, calc(100% - 32px));
+  width: min(440px, calc(100% - 24px));
   height: 30px;
   display: flex;
   align-items: center;
@@ -268,7 +273,7 @@ a:focus-visible {
   border: 0;
   border-radius: var(--r);
   background: #0b0b0c;
-  color: #f6f6f5;
+  color: #f5f5f5;
   transition: background 0.18s ease;
 }
 
@@ -335,10 +340,10 @@ a:focus-visible {
 .toast {
   position: absolute;
   left: 50%;
-  top: 16px;
+  top: 12px;
   transform: translate(-50%, -10px);
   padding: 9px 14px;
-  background: #ededed;
+  background: var(--btn-light);
   color: var(--ink-inv);
   font-size: 12.5px;
   font-weight: 500;
@@ -390,7 +395,7 @@ input[type=range]::-webkit-slider-thumb {
   height: 13px;
   margin-top: -5.5px;
   border-radius: 50%;
-  background: #f0f0f0;
+  background: var(--ink);
   border: 2px solid var(--surface);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
@@ -399,7 +404,7 @@ input[type=range]::-moz-range-thumb {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #f0f0f0;
+  background: var(--ink);
   border: 2px solid var(--surface);
 }
 
@@ -414,7 +419,7 @@ input[type=range]::-moz-range-thumb {
   --line: rgba(255, 255, 255, 0.22);
   --line-strong: rgba(255, 255, 255, 0.4);
   position: fixed;
-  right: 16px;
+  right: var(--pad-x);
   top: 50%;
   transform: translateY(-50%);
   z-index: 20;
@@ -424,7 +429,7 @@ input[type=range]::-moz-range-thumb {
   flex-direction: column;
   min-height: 0;
   background: rgba(239, 35, 60, 0.94);
-  color: #ffffff;
+  color: var(--white);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-radius: var(--r);
@@ -434,19 +439,10 @@ input[type=range]::-moz-range-thumb {
 
 .step-head {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 1fr;
   align-items: baseline;
-  column-gap: 12px;
   row-gap: 16px;
   padding: 22px 24px 18px;
-}
-
-.step-no {
-  font-family: var(--mono);
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--mute-soft);
 }
 
 .step-title {
@@ -480,7 +476,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 .dots button.cur {
-  background: #ffffff;
+  background: var(--white);
 }
 
 .step {
@@ -514,7 +510,7 @@ input[type=range]::-moz-range-thumb {
   margin: 12px 0 0;
   font-size: 12px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--white);
 }
 
 /* Preset dropdown */
@@ -726,7 +722,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 .seg button.on {
-  background: #ededed;
+  background: var(--btn-light);
   color: var(--ink-inv);
   font-weight: 500;
 }
@@ -777,7 +773,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 .chip.on {
-  background: #ededed;
+  background: var(--btn-light);
   color: var(--ink-inv);
   font-weight: 500;
 }
@@ -991,7 +987,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 .addon-card.on {
-  background: #ededed;
+  background: var(--btn-light);
   color: var(--ink-inv);
 }
 
@@ -1047,7 +1043,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 .addon-counter.on:hover {
-  background: #ededed;
+  background: var(--btn-light);
 }
 
 .addon-stepper {
@@ -1180,17 +1176,17 @@ input[type=range]::-moz-range-thumb {
 
 .btn.primary {
   flex: 1;
-  background: #ffffff;
+  background: var(--white);
   color: var(--ink-inv);
 }
 
 .btn.primary:hover {
-  background: #f2f2f2;
+  background: var(--btn-light-hover);
 }
 
 .btn.primary.final {
   background: #0b0b0c;
-  color: #ffffff;
+  color: var(--white);
 }
 
 .btn.primary.final:hover {
@@ -1200,11 +1196,11 @@ input[type=range]::-moz-range-thumb {
 .btn.ghost {
   width: 100%;
   background: rgba(11, 11, 12, 0.2);
-  color: #ffffff;
+  color: var(--white);
 }
 
 .btn.ghost:hover {
-  background: #ffffff;
+  background: var(--white);
   color: var(--ink-inv);
 }
 
@@ -1233,13 +1229,13 @@ input[type=range]::-moz-range-thumb {
     top: auto;
     transform: none;
     width: auto;
-    margin: 0 10px max(10px, env(safe-area-inset-bottom));
+    margin: 0 var(--pad-x) max(12px, env(safe-area-inset-bottom));
     border-radius: var(--r);
     max-height: 46dvh;
   }
 
   .step-head {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr;
     row-gap: 12px;
     padding: 16px 18px 12px;
   }
@@ -1264,8 +1260,8 @@ input[type=range]::-moz-range-thumb {
     display: flex;
     justify-content: space-between;
     top: max(12px, env(safe-area-inset-top));
-    gap: 14px;
-    padding: 5px 5px 5px 14px;
+    gap: 12px;
+    padding: 5px 5px 5px 12px;
   }
 
   .top-nav {

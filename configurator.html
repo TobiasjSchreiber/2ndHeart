@@ -68,7 +68,6 @@
 
   <aside class="panel">
     <div class="step-head">
-      <span class="step-no" id="stepNo">01</span>
       <h1 class="step-title" id="stepTitle">Mainboard</h1>
       <nav class="dots" id="dots" aria-label="Schritte"></nav>
     </div>
@@ -149,6 +148,12 @@
             <div class="num"><input type="number" id="pwrY" data-pwr="pwrY" min="10" max="150" inputmode="numeric"><span>mm</span></div>
             <input type="range" data-pwr="pwrY" min="10" max="150" step="1" aria-label="Power-Button Position Y">
           </div>
+        </div>
+
+        <p class="hint">Symbol</p>
+        <div class="seg" id="pwrIconSeg">
+          <button data-v="power" class="on">Power</button>
+          <button data-v="heart">Herzlogo</button>
         </div>
       </div>
 
@@ -261,7 +266,7 @@
     </footer>
   </aside>
 
-  <script type="module" src="app.js?v=36"></script>
+  <script type="module" src="app.js?v=41"></script>
   <script type="module" src="bitfield.js?v=4"></script>
 </body>
 </html>

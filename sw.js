@@ -1,5 +1,5 @@
 /* Service Worker for 2ndHeart PWA */
-const CACHE_NAME = 'secondheart-v76';
+const CACHE_NAME = 'secondheart-v97';
 
 const STATIC_ASSETS = [
   './',
@@ -38,7 +38,12 @@ const STATIC_ASSETS = [
   'media/vorteil-datenschutz.webp',
   'media/vorteil-basteln.webp',
   'media/vorteil-hardware.webp',
-  'media/vorteil-recycling.webp'
+  'media/vorteil-recycling.webp',
+  'media/render-01.webp',
+  'media/render-02.webp',
+  'media/render-03.webp',
+  'media/render-04.webp',
+  'media/kit-case.webp'
 ];
 
 // External assets that can be safely cached on first load / prefetch

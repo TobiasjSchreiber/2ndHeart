@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SecondHeart — Alter Laptop. Neuer Server.</title>
   <meta name="theme-color" content="#0b0b0c">
-  <meta name="description" content="SecondHeart macht aus deinem alten Laptop-Mainboard einen eigenen Homeserver — maßgeschneidertes Blech- und Korkgehäuse plus SecondHeartOS.">
+  <meta name="description" content="SecondHeart macht aus deinem alten Laptop-Mainboard einen eigenen Homeserver — maßgeschneidertes Blech- und Korkgehäuse plus HeartOS.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,9 +17,9 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="image" href="media/hero-poster.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="media/hero-poster.webp?v=2" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap">
-  <link rel="stylesheet" href="landing.css?v=76">
+  <link rel="stylesheet" href="landing.css?v=85">
 </head>
 <body>
 
@@ -34,6 +34,7 @@
       <a href="#story">Konzept</a>
       <a href="#vorteile">Vorteile</a>
       <a href="#os">OS</a>
+      <a href="#gehaeuse">Gehäuse</a>
       <a href="#kaufen">Varianten</a>
     </nav>
     <a href="configurator.html" class="nav-cta">Konfigurator</a>
@@ -43,10 +44,10 @@
     <!-- 01 // HERO -->
     <section class="hero" id="top">
       <div class="hero-media" aria-hidden="true">
-        <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.webp">
-          <source src="media/hero.mp4" type="video/mp4">
+        <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.webp?v=2">
+          <source src="media/hero.mp4?v=2" type="video/mp4">
         </video>
-        <img class="hero-poster" src="media/hero-poster.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="sync">
+        <img class="hero-poster" src="media/hero-poster.webp?v=2" alt="" width="1600" height="900" fetchpriority="high" decoding="sync">
       </div>
 
       <div class="hero-inner">
@@ -54,7 +55,7 @@
           Alter Laptop. Neuer <em>Server.</em>
         </h1>
         <p class="hero-sub">
-          Mainboard raus. Maßgeschneidertes Gehäuse rum. SecondHeartOS drauf.
+          Mainboard raus. Maßgeschneidertes Gehäuse rum. HeartOS drauf.
         </p>
         <div class="hero-actions">
           <a href="configurator.html" class="btn btn-primary">Gehäuse konfigurieren</a>
@@ -74,7 +75,7 @@
               <button type="button" class="tick is-active" data-step="0" aria-label="Kapitel 1: Fertiges Gehäuse"></button>
               <button type="button" class="tick" data-step="1" aria-label="Kapitel 2: Mainboard"></button>
               <button type="button" class="tick" data-step="2" aria-label="Kapitel 3: Blech und Kork"></button>
-              <button type="button" class="tick" data-step="3" aria-label="Kapitel 4: SecondHeartOS und Apps"></button>
+              <button type="button" class="tick" data-step="3" aria-label="Kapitel 4: HeartOS und Apps"></button>
             </div>
           </div>
 
@@ -107,32 +108,26 @@
             <article class="chapter chapter-apps" data-chapter="3" data-align="right">
               <h2 class="chapter-title">Deine Apps.<br><em>Ein Klick.</em></h2>
               <p class="chapter-copy">
-                SecondHeartOS ist direkt dabei — installiere typische Homeserver-Apps ohne Terminal-Hürde.
+                HeartOS ist direkt dabei — installiere typische Homeserver-Apps ohne Terminal-Hürde.
               </p>
               <ul class="app-grid" aria-label="Installierbare Homeserver-Apps">
                 <li class="app-tile">
                   <img src="icons/apps/nextcloud.svg" alt="Nextcloud" class="app-icon" width="44" height="44" loading="lazy">
-                  <span class="app-name">Nextcloud</span>
                 </li>
                 <li class="app-tile">
                   <img src="icons/apps/immich.svg" alt="Immich" class="app-icon" width="44" height="44" loading="lazy">
-                  <span class="app-name">Immich</span>
                 </li>
                 <li class="app-tile">
                   <img src="icons/apps/jellyfin.svg" alt="Jellyfin" class="app-icon" width="44" height="44" loading="lazy">
-                  <span class="app-name">Jellyfin</span>
                 </li>
                 <li class="app-tile">
                   <img src="icons/apps/home-assistant.svg" alt="Home Assistant" class="app-icon" width="44" height="44" loading="lazy">
-                  <span class="app-name">Home Assistant</span>
                 </li>
                 <li class="app-tile">
                   <img src="icons/apps/pi-hole.svg" alt="Pi-hole" class="app-icon" width="44" height="44" loading="lazy">
-                  <span class="app-name">Pi-hole</span>
                 </li>
                 <li class="app-tile">
                   <img src="icons/apps/vaultwarden.svg" alt="Vaultwarden" class="app-icon" width="44" height="44" loading="lazy">
-                  <span class="app-name">Vaultwarden</span>
                 </li>
               </ul>
             </article>
@@ -200,39 +195,58 @@
       </div>
     </section>
 
-    <!-- 04 // SECONDHEARTOS -->
-    <section class="os-showcase" id="os" aria-label="SecondHeartOS">
+    <!-- 04 // HEARTOS -->
+    <section class="os-showcase" id="os" aria-label="HeartOS">
       <div class="wrap os-grid">
         <div class="os-head">
-          <h2 class="os-title">SecondHeart<em>OS.</em></h2>
+          <h2 class="os-title">Heart<em>OS.</em></h2>
           <p class="os-lead">
             Klare Oberfläche und 100 % textbasiertes Terminal — komplett per SSH bedienbar.
           </p>
         </div>
 
         <div class="os-stage">
-          <video class="os-video" autoplay muted loop playsinline preload="metadata" poster="media/os-poster.webp" aria-label="Vorschau von SecondHeartOS">
+          <video class="os-video" autoplay muted loop playsinline preload="metadata" poster="media/os-poster.webp" aria-label="Vorschau von HeartOS">
             <source src="media/secondheart-os.mp4" type="video/mp4">
           </video>
         </div>
       </div>
     </section>
 
-    <!-- 05 // VARIANTEN & VERGLEICH -->
+    <!-- 05 // CASE 360° SPIN & STATIC RENDERINGS -->
+    <section class="case-gallery" id="gehaeuse" aria-label="Gehäuse 360-Grad-Ansicht und Detail-Renderings">
+      <div class="case-gallery-sticky">
+        <div class="wrap case-gallery-grid">
+          <div class="case-spin-stage">
+            <canvas id="caseSpinCanvas" class="case-spin-canvas" width="1200" height="923" aria-label="Scroll-gesteuerte 360-Grad-Ansicht des SecondHeart-Gehäuses"></canvas>
+          </div>
+
+          <div class="case-renders-grid" aria-label="Statische Detail-Renderings">
+            <figure class="render-card">
+              <img class="render-img" src="media/render-01.webp?v=2" alt="SecondHeart-Gehäuse von vorn mit 19-Zoll-Rack-Mount, Battery-Pack und zwei 2.5-Zoll-SSD-Cages" width="1600" height="1067" loading="lazy" decoding="async">
+            </figure>
+            <figure class="render-card">
+              <img class="render-img" src="media/render-02.webp?v=2" alt="SecondHeart-Gehäuse von hinten mit Ausbrech-Raster für Ports und Kabelauslässen im Unterbau" width="1600" height="1067" loading="lazy" decoding="async">
+            </figure>
+            <figure class="render-card">
+              <img class="render-img" src="media/render-03.webp?v=2" alt="Minimalistisches SecondHeart-Standardgehäuse aus Aluminium in der Draufsicht mit Punkt-Lüftungsraster und Kork-Powerbutton" width="1600" height="1067" loading="lazy" decoding="async">
+            </figure>
+            <figure class="render-card">
+              <img class="render-img" src="media/render-04.webp?v=2" alt="Ungefaltete Aluminiumplatte und gelaserte Korkplatte mit vier Füßen und Powerbutton in der Draufsicht" width="1600" height="1067" loading="lazy" decoding="async">
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 // VARIANTEN & VERGLEICH -->
     <section class="shop" id="kaufen" aria-label="Varianten und Preise">
       <div class="wrap">
         <div class="shop-cards" data-reveal>
           <!-- Variante 1: DIY -->
           <article class="shop-card">
-            <div class="shop-visual" aria-hidden="true">
-              <svg viewBox="0 0 280 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="34" y="34" width="68" height="82" rx="2" stroke="#c29a6c" stroke-opacity="0.55" stroke-width="1"/>
-                <rect x="44" y="44" width="48" height="44" rx="1.5" stroke="#c29a6c" stroke-opacity="0.3" stroke-dasharray="2 3" stroke-width="1"/>
-                <circle cx="84" cy="103" r="4" stroke="#c29a6c" stroke-opacity="0.6" stroke-width="1"/>
-                <path d="M138 20h72v28h28v52h-28v32h-72v-32h-22V48h22V20z" stroke="#f0f0f0" stroke-opacity="0.72" stroke-width="1"/>
-                <path d="M138 48h72M138 100h72M138 48v52M210 48v52" stroke="#f0f0f0" stroke-opacity="0.28" stroke-dasharray="3 3" stroke-width="1"/>
-                <rect x="154" y="60" width="40" height="28" rx="1.5" stroke="#f0f0f0" stroke-opacity="0.24" stroke-width="1"/>
-              </svg>
+            <div class="shop-visual">
+              <img class="shop-visual-img" src="media/diy-case.svg" alt="SecondHeart DIY: Exportiertes SVG-Schnittmuster für Aluminium und Kork" width="633" height="442" loading="lazy" decoding="async">
             </div>
             <div class="shop-card-body">
               <div class="shop-card-head">
@@ -247,21 +261,9 @@
           </article>
 
           <!-- Variante 2: Kit -->
-          <article class="shop-card shop-card-featured">
-            <div class="shop-visual" aria-hidden="true">
-              <svg viewBox="0 0 280 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <ellipse cx="140" cy="118" rx="68" ry="13" fill="#000" fill-opacity="0.45"/>
-                <path d="M88 105l11 5v4l-11-5v-4zM181 110l11-5v4l-11 5v-4zM135 122h10v4h-10v-4z" fill="#c29a6c" fill-opacity="0.85"/>
-                <path d="M74 75l66-28 66 28-66 28-66-28z" fill="#18181a" stroke="#f0f0f0" stroke-opacity="0.65" stroke-width="1"/>
-                <path d="M74 75v22l66 28v-22L74 75z" fill="#111113" stroke="#f0f0f0" stroke-opacity="0.35" stroke-width="1"/>
-                <path d="M206 75v22l-66 28v-22l66-28z" fill="#141416" stroke="#f0f0f0" stroke-opacity="0.45" stroke-width="1"/>
-                <g fill="#f0f0f0" fill-opacity="0.45">
-                  <circle cx="151" cy="68" r="1.2"/><circle cx="158" cy="71.5" r="1.2"/><circle cx="165" cy="75" r="1.2"/>
-                  <circle cx="144" cy="71.5" r="1.2"/><circle cx="151" cy="75" r="1.2"/><circle cx="158" cy="78.5" r="1.2"/>
-                  <circle cx="137" cy="75" r="1.2"/><circle cx="144" cy="78.5" r="1.2"/><circle cx="151" cy="82" r="1.2"/>
-                </g>
-                <ellipse cx="174" cy="67" rx="4.8" ry="2.8" fill="#c29a6c"/>
-              </svg>
+          <article class="shop-card">
+            <div class="shop-visual">
+              <img class="shop-visual-img" src="media/kit-case.webp" alt="SecondHeart Kit: Gefaltetes Aluminiumgehäuse mit Kork-Powerbutton" width="1600" height="1104" loading="lazy" decoding="async">
             </div>
             <div class="shop-card-body">
               <div class="shop-card-head">
@@ -316,11 +318,11 @@
           <div class="shop-row">
             <div class="shop-label">System</div>
             <div class="shop-val">
-              <strong>SecondHeartOS</strong>
+              <strong>HeartOS</strong>
               <span>ISO-Download · Open Source</span>
             </div>
             <div class="shop-val">
-              <strong>SecondHeartOS</strong>
+              <strong>HeartOS</strong>
               <span>Startklar auf USB-Stick inklusive</span>
             </div>
           </div>
@@ -350,7 +352,8 @@
             <li><a href="#top">Start</a></li>
             <li><a href="#story">Konzept</a></li>
             <li><a href="#vorteile">Vorteile</a></li>
-            <li><a href="#os">SecondHeartOS</a></li>
+            <li><a href="#os">HeartOS</a></li>
+            <li><a href="#gehaeuse">Gehäuse</a></li>
             <li><a href="#kaufen">Varianten</a></li>
             <li><a href="configurator.html">Konfigurator</a></li>
           </ul>
@@ -403,6 +406,6 @@
     <p>Bei Fragen zum Datenschutz erreichst du uns unter <a href="mailto:secondheartdesign@gmail.com">secondheartdesign@gmail.com</a>.</p>
   </dialog>
 
-  <script type="module" src="landing-scene.js?v=45"></script>
+  <script type="module" src="landing-scene.js?v=53"></script>
 </body>
 </html>

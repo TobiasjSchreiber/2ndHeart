@@ -35,7 +35,7 @@ const SIDE_NAMES = { front: 'Vorne', back: 'Hinten', left: 'Links', right: 'Rech
 const ADDON_NAMES = { rack: 'Rack-Mount (19")', battery: 'Unterbau + Battery-Pack', drive: 'Unterbau + 2× 2.5" SSD/HDD-Cage' };
 
 const FINISH = {
-  alu:   { n: 'Aluminium roh', css: 'linear-gradient(135deg,#e4e4e2,#a9a9a6)', c: 0xc9c9c6, m: .85, r: .36, e: 0x2e2e2e },
+  alu:   { n: 'Aluminium roh', css: 'linear-gradient(135deg,#e2e6ec,#a4abb6)', c: 0xc6ccd4, m: .85, r: .36, e: 0x2e2e2e },
   white: { n: 'Weiß',          css: '#f4f4f1', c: 0xf1f1ee, m: .04, r: .55, e: 0x9a9a98 },
   black: { n: 'Anthrazit',     css: '#38383a', c: 0x3a3a3d, m: .25, r: .55, e: 0xdcdcdc },
   red:   { n: 'Koralle / Terrakotta', css: '#c95d53', c: 0xbf5349, m: .12, r: .58, e: 0xf2f2f0 },
@@ -153,7 +153,7 @@ const S = {
   presetId: null,
   ioSides: { front: false, back: true, left: true, right: false },
   tile: '8',
-  pwrType: '12', pwrX: 214, pwrY: 22,
+  pwrType: '12', pwrIcon: 'power', pwrX: 214, pwrY: 22,
   finish: 'alu', vents: 'dots',
   text: '2ndHeart', engrMode: 'logo', engr: 'top', font: 'pixel',
   addons: { rack: false, battery: false, driveCount: 0 },
@@ -199,8 +199,8 @@ function requestRender(updateShadow = false) {
 }
 controls.addEventListener('change', () => requestRender(false));
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x50545a, 0.75));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x4a505a, 0.75));
+const sun = new THREE.DirectionalLight(0xfafcff, 1.6);
 sun.position.set(-260, 620, 320);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -386,6 +386,7 @@ function applyFinish() {
       });
     }
   }
+  requestRender(false);
 }
 
 /* ───────── 2D helpers ───────── */
@@ -1006,6 +1007,40 @@ function buildBoard(d) {
 }
 
 /* ───────── die-cut cork sheet & parts ───────── */
+// 5x5 pixel-heart grid matching icons/icon.svg: [col (0..4), row (0..4), round (1=circle, 0=squircle)]
+const HEART_LOGO_CELLS = [
+  [0, 0, 1], [1, 0, 0], [3, 0, 0], [4, 0, 1],
+  [0, 1, 1], [1, 1, 1], [2, 1, 0], [3, 1, 0], [4, 1, 0],
+  [0, 2, 1], [1, 2, 1], [2, 2, 0], [3, 2, 0], [4, 2, 0],
+  [1, 3, 0], [2, 3, 1], [3, 3, 0],
+  [2, 4, 0],
+];
+
+function addCorkPowerIcon(btnGroup, capR, zTop) {
+  if (S.pwrIcon === 'heart') {
+    const scale = (capR * 1.12) / 4.93;
+    const half = 0.465 * scale;
+    for (const [col, row, round] of HEART_LOGO_CELLS) {
+      const cx = (col - 2) * scale;
+      const cy = -(row - 2) * scale;
+      const r = (round ? 0.465 : 0.19) * scale;
+      const sh = rr(new THREE.Shape(), cx - half, cy - half, cx + half, cy + half, [r, r, r, r], round ? 6 : 3);
+      const geo = new THREE.ShapeGeometry(sh);
+      geo.translate(0, 0, zTop);
+      btnGroup.add(new THREE.Mesh(geo, pwrIconMat));
+    }
+    return;
+  }
+
+  const ringGeo = new THREE.RingGeometry(capR * 0.40, capR * 0.56, 20, 1, Math.PI * 0.72, Math.PI * 1.56);
+  ringGeo.translate(0, 0, zTop);
+  btnGroup.add(new THREE.Mesh(ringGeo, pwrIconMat));
+
+  const barGeo = new THREE.PlaneGeometry(capR * 0.16, capR * 0.54);
+  barGeo.translate(0, capR * 0.35, zTop);
+  btnGroup.add(new THREE.Mesh(barGeo, pwrIconMat));
+}
+
 function buildCork(d, footCoords) {
   const g = new THREE.Group();
   const { W, H } = d;
@@ -1078,14 +1113,8 @@ function buildCork(d, footCoords) {
     capMesh.add(new THREE.LineSegments(shapeEdges(capShape, capH, 20).translate(0, 0, flangeH), corkEdgeMat));
     btnGroup.add(capMesh);
 
-    // Laser-branded dark Power icon (⏻) on top of the cork Startknopf
-    const ringGeo = new THREE.RingGeometry(capR * 0.40, capR * 0.56, 20, 1, Math.PI * 0.72, Math.PI * 1.56);
-    ringGeo.translate(0, 0, CORK_T + 0.03);
-    btnGroup.add(new THREE.Mesh(ringGeo, pwrIconMat));
-
-    const barGeo = new THREE.PlaneGeometry(capR * 0.16, capR * 0.54);
-    barGeo.translate(0, capR * 0.35, CORK_T + 0.03);
-    btnGroup.add(new THREE.Mesh(barGeo, pwrIconMat));
+    // Laser-branded dark icon on top of the cork Startknopf (Power symbol or SecondHeart heart logo)
+    addCorkPowerIcon(btnGroup, capR, CORK_T + 0.03);
 
     btnGroup.rotation.x = -Math.PI / 2;
     g.add(btnGroup);
@@ -1192,44 +1221,49 @@ let logoBBox = null;
 
 function getLogoTex() {
   if (!logoImg || !logoBBox) return null;
-  const key = S.finish;
-  let entry = logoTexCache.get(key);
+  let entry = logoTexCache.get('engraved');
   if (entry) return entry;
   const { x: sx, y: sy, w: sw, h: sh } = logoBBox;
   const c = document.createElement('canvas');
   c.width = sw; c.height = sh;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(logoImg, sx, sy, sw, sh, 0, 0, sw, sh);
-  if (S.finish === 'red') {
-    const imgData = ctx.getImageData(0, 0, sw, sh);
-    const d = imgData.data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] === 0) continue;
-      d[i] = 248;
-      d[i + 1] = 248;
-      d[i + 2] = 246;
-    }
-    ctx.putImageData(imgData, 0, 0);
-  } else if (S.finish === 'alu' || S.finish === 'white') {
-    const dark = S.finish === 'alu' ? [38, 38, 40] : [46, 46, 50];
-    const imgData = ctx.getImageData(0, 0, sw, sh);
-    const d = imgData.data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] === 0) continue;
-      const r = d[i], g = d[i + 1], b = d[i + 2];
-      const redness = Math.max(0, Math.min(1, (r - Math.max(g, b)) / 90));
-      const neutral = 1 - redness;
-      d[i]     = Math.round(r * redness + dark[0] * neutral);
-      d[i + 1] = Math.round(g * redness + dark[1] * neutral);
-      d[i + 2] = Math.round(b * redness + dark[2] * neutral);
-    }
-    ctx.putImageData(imgData, 0, 0);
+
+  // Pure monochrome alpha mask (no colored sticker; tinted by engrMat.color)
+  const imgData = ctx.getImageData(0, 0, sw, sh);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    d[i] = 255;
+    d[i + 1] = 255;
+    d[i + 2] = 255;
   }
+  ctx.putImageData(imgData, 0, 0);
+
+  // Debossed bump map: bright surface outside, recessed dark inside with soft bevel
+  const b = document.createElement('canvas');
+  b.width = sw; b.height = sh;
+  const bctx = b.getContext('2d');
+  bctx.fillStyle = '#ffffff';
+  bctx.fillRect(0, 0, sw, sh);
+  bctx.save();
+  bctx.filter = 'blur(2px)';
+  bctx.globalCompositeOperation = 'destination-out';
+  bctx.drawImage(c, 0, 0);
+  bctx.restore();
+  bctx.globalCompositeOperation = 'destination-over';
+  bctx.fillStyle = '#000000';
+  bctx.fillRect(0, 0, sw, sh);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  entry = { tex, width: sw, height: sh };
-  logoTexCache.set(key, entry);
+
+  const bumpTex = new THREE.CanvasTexture(b);
+  bumpTex.anisotropy = 8;
+
+  entry = { tex, bumpTex, width: sw, height: sh };
+  logoTexCache.set('engraved', entry);
   return entry;
 }
 
@@ -1273,17 +1307,18 @@ function makeEngraving(text, maxW, hMM, onWall = false) {
   const isLogo = S.engrMode === 'logo';
   const texEntry = isLogo ? getLogoTex() : getEngravingTex(text);
   if (!texEntry) return null;
-  const { tex, width, height } = texEntry;
-  let h = hMM, w = h * (width / height);
+  const { tex, bumpTex, width, height } = texEntry;
+  let h = isLogo ? hMM * 0.65 : hMM, w = h * (width / height);
   if (w > maxW) { h *= maxW / w; w = maxW; }
   const mat = engrMat.clone();
   mat.map = tex;
-  if (isLogo) {
-    mat.color = new THREE.Color(0xffffff);
-    mat.roughness = 0.65;
-    mat.metalness = 0.05;
-  } else {
-    mat.color = engrMat.color; // shared colour
+  mat.color = engrMat.color; // shared recessed engraving colour per finish
+  if (isLogo && bumpTex) {
+    mat.bumpMap = bumpTex;
+    mat.bumpScale = 0.85;
+    mat.roughness = 0.88;
+    mat.metalness = 0.14;
+    mat.opacity = 0.86;
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   if (onWall) m.rotation.y = Math.PI;
@@ -1308,25 +1343,29 @@ function buildAddons(d) {
   const group = new THREE.Group();
   const aPanels = [];
   const aHinges = [];
+  const aRoots = [];
+  const aBolts = [];
+  const aGhosts = [];
   const updaters = [];
 
-  const addAPanel = (parent, shape, holes = []) => {
+  const addAPanel = (parent, shape, holes = [], active = true) => {
     if (holes.length) shape.holes.push(...holes);
     const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false, curveSegments: 4 });
     const mesh = new THREE.Mesh(geo, caseMat);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.add(new THREE.LineSegments(shapeEdges(shape, T, 4), edgeMat));
     parent.add(mesh);
-    aPanels.push({ mesh, shape });
+    aPanels.push({ mesh, shape, active });
     return mesh;
   };
 
-  const addAHinge = (parent, x, y, rotZ, len, slots = []) => {
+  const addAHinge = (parent, x, y, rotZ, len, slots = [], boneName = null, active = true) => {
     const h = new THREE.Group();
     h.position.set(x, y, 0);
     h.rotation.z = rotZ;
     parent.add(h);
     const f = new THREE.Group();
+    if (boneName) f.userData.boneName = boneName;
     h.add(f);
     const bridges = hingeBridges(len, slots);
     const pts = [];
@@ -1337,7 +1376,7 @@ function buildAddons(d) {
     const line = new THREE.LineSegments(lg, bendMat);
     line.computeLineDistances();
     h.add(line);
-    aHinges.push({ h, f, bridges });
+    aHinges.push({ h, f, parent, boneName, active, bridges });
     return f;
   };
 
@@ -1365,8 +1404,13 @@ function buildAddons(d) {
     const earSlots = hingeSlots(earH, { endB: 4, bridgeW: 4.5, targetSlot: 12 });
 
     [-1, 1].forEach((side) => {
+      const earTag = side === -1 ? 'L' : 'R';
+      const earBone = `Rack_Ear_${earTag}`;
+      const earActive = !!S.addons.rack;
       const ear = new THREE.Group();
+      ear.userData.boneName = earBone;
       group.add(ear);
+      aRoots.push({ group: ear, boneName: earBone, active: earActive });
 
       const baseX0 = side === 1 ? 0 : -sideD;
       const baseX1 = side === 1 ? sideD : 0;
@@ -1381,21 +1425,22 @@ function buildAddons(d) {
           ? { left: { slots: earSlots, d: TAB_SLOT_D } }
           : { right: { slots: earSlots, d: TAB_SLOT_D } }
       );
-      addAPanel(ear, baseShape, baseHoles);
+      addAPanel(ear, baseShape, baseHoles, earActive);
 
       const bolts = boltCoords.map(([bx, by]) => {
         const b = makeBolt(2.5, 1.6);
         b.position.set(bx, by, T + 0.8);
         ear.add(b);
+        aBolts.push({ mesh: b, boneName: earBone, seatedPos: new THREE.Vector3(bx, by, T + 0.8), active: earActive });
         return b;
       });
 
-      const f = addAHinge(ear, 0, earH / 2, side === 1 ? Math.PI / 2 : -Math.PI / 2, earH, earSlots);
+      const f = addAHinge(ear, 0, earH / 2, side === 1 ? Math.PI / 2 : -Math.PI / 2, earH, earSlots, `${earBone}_Flange`, earActive);
       const flangeHoles = [
         slot(-earH * 0.27, earW * 0.55, 5.5, 10, 2.75),
         slot( earH * 0.27, earW * 0.55, 5.5, 10, 2.75),
       ];
-      addAPanel(f, flapShape(earH, earW, 2.5, { bottom: { slots: earSlots, d: TAB_SLOT_D } }), flangeHoles);
+      addAPanel(f, flapShape(earH, earW, 2.5, { bottom: { slots: earSlots, d: TAB_SLOT_D } }), flangeHoles, earActive);
 
       const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
       const qMounted = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, side * Math.PI / 2, 0));
@@ -1444,11 +1489,14 @@ function buildAddons(d) {
 
   const underActive = sledLayout.length > 0 || addonFly.under > 0.001;
   if (underActive) {
+    const underExportActive = hasUnderBay();
     const bayW = W, bayD = D, bayH = UNDER_BAY_H - T;
     const flangeW = 24, flangeD = 14;
     const under = new THREE.Group();
+    under.userData.boneName = 'Under_Bay';
     under.rotation.x = -Math.PI / 2;
     group.add(under);
+    aRoots.push({ group: under, boneName: 'Under_Bay', active: underExportActive });
 
     const sideSlots = hingeSlots(bayD);
     const backSlots = hingeSlots(bayW - 2 * T);
@@ -1465,43 +1513,45 @@ function buildAddons(d) {
       ...[[-W / 2 + 18, -D / 2 + 16], [-W / 2 + 18, D / 2 - 16], [W / 2 - 18, -D / 2 + 16], [W / 2 - 18, D / 2 - 16]]
         .map(([fx, fy]) => circ(fx, fy, 2.2, 12)),
     ];
-    addAPanel(under, baseShape, baseHoles);
+    addAPanel(under, baseShape, baseHoles, underExportActive);
 
     // Left & Right side walls + 4 top mounting flanges with M3 bolts that fasten flush into main case underside
     const sideFolds = [];
     const flangeFolds = [];
     const underBolts = [];
-    [[-bayW / 2, Math.PI / 2], [bayW / 2, -Math.PI / 2]].forEach(([x, rz]) => {
-      const wf = addAHinge(under, x, 0, rz, bayD, sideSlots);
+    [[-bayW / 2, Math.PI / 2, 'L'], [bayW / 2, -Math.PI / 2, 'R']].forEach(([x, rz, tag]) => {
+      const wf = addAHinge(under, x, 0, rz, bayD, sideSlots, `Under_Wall_${tag}`, underExportActive);
       sideFolds.push(wf);
       const wShape = flapShape(bayD, bayH, 2, { bottom: { slots: sideSlots, d: BEND_SLOT_D } });
       const wHoles = [
         slot(-bayD * 0.25, bayH * 0.5, 36, 5.5, 2.75),
         slot( bayD * 0.25, bayH * 0.5, 36, 5.5, 2.75),
       ];
-      addAPanel(wf, wShape, wHoles);
+      addAPanel(wf, wShape, wHoles, underExportActive);
 
-      [-bayD * 0.34, bayD * 0.34].forEach(fx => {
-        const ff = addAHinge(wf, fx, bayH, 0, flangeW, flSlots);
+      [-bayD * 0.34, bayD * 0.34].forEach((fx, fi) => {
+        const flBone = `Under_Flange_${tag}_${fi + 1}`;
+        const ff = addAHinge(wf, fx, bayH, 0, flangeW, flSlots, flBone, underExportActive);
         flangeFolds.push(ff);
         addAPanel(ff, flapShape(flangeW, flangeD, 2, { bottom: { slots: flSlots, d: CLAMP_SLOT_D } }), [
           circ(0, flangeD * 0.55, 1.8, 12),
-        ]);
+        ], underExportActive);
         const b = makeBolt(2.5, 1.6);
         b.position.set(0, flangeD * 0.55, -0.8);
         ff.add(b);
         underBolts.push(b);
+        aBolts.push({ mesh: b, boneName: flBone, seatedPos: new THREE.Vector3(0, flangeD * 0.55, -0.8), active: underExportActive });
       });
     });
 
     // Rear wall with one cable cutout per active sled (USB-C for battery, dual SATA for each drive cage)
-    const backFold = addAHinge(under, 0, bayD / 2, 0, bayW - 2 * T, backSlots);
+    const backFold = addAHinge(under, 0, bayD / 2, 0, bayW - 2 * T, backSlots, 'Under_Wall_Back', underExportActive);
     const backHoles = sledLayout.map(sl =>
       sl.type === 'battery'
         ? slot(sl.x, bayH * 0.48, 36, 10, 4)
         : slot(sl.x, bayH * 0.48, 48, 14, 4)
     );
-    addAPanel(backFold, flapShape(bayW - 2 * T, bayH, 2, { bottom: { slots: backSlots, d: BEND_SLOT_D } }), backHoles);
+    addAPanel(backFold, flapShape(bayW - 2 * T, bayH, 2, { bottom: { slots: backSlots, d: BEND_SLOT_D } }), backHoles, underExportActive);
 
     const flatZ = D / 2 + wallH + bayD / 2 + bayH + 34;
 
@@ -1539,12 +1589,15 @@ function buildAddons(d) {
   // 3. Slide-in Battery-Pack Tray (slides into the open front of the under-case)
   const batLayout = sledLayout.find(s => s.type === 'battery');
   if (batLayout) {
+    const batActive = !!S.addons.battery;
     const sledW = BAT_W;
     const sledD = Math.min(132, D - 14);
     const sledH = 20;
     const sled = new THREE.Group();
+    sled.userData.boneName = 'Battery_Tray';
     sled.rotation.x = -Math.PI / 2;
     group.add(sled);
+    aRoots.push({ group: sled, boneName: 'Battery_Tray', active: batActive });
 
     const sideSlots = hingeSlots(sledD);
     const endSlots = hingeSlots(sledW - 2);
@@ -1557,34 +1610,36 @@ function buildAddons(d) {
     });
     addAPanel(sled, baseShape, [
       ...vents(-sledW / 2 + 10, -sledD / 2 + 12, sledW / 2 - 10, sledD / 2 - 12, 'slots', 36),
-    ]);
+    ], batActive);
 
     const sideFolds = [];
-    [[-sledW / 2, Math.PI / 2], [sledW / 2, -Math.PI / 2]].forEach(([x, rz]) => {
-      const wf = addAHinge(sled, x, 0, rz, sledD, sideSlots);
+    [[-sledW / 2, Math.PI / 2, 'L'], [sledW / 2, -Math.PI / 2, 'R']].forEach(([x, rz, tag]) => {
+      const wf = addAHinge(sled, x, 0, rz, sledD, sideSlots, `Battery_Wall_${tag}`, batActive);
       sideFolds.push(wf);
       addAPanel(wf, flapShape(sledD, sledH, 2, { bottom: { slots: sideSlots, d: BEND_SLOT_D } }), [
         slot(-sledD * 0.24, sledH * 0.5, 22, 4.5, 2.25),
         slot( sledD * 0.24, sledH * 0.5, 22, 4.5, 2.25),
-      ]);
+      ], batActive);
     });
 
-    const frontFold = addAHinge(sled, 0, -sledD / 2, Math.PI, sledW - 2, endSlots);
+    const frontFold = addAHinge(sled, 0, -sledD / 2, Math.PI, sledW - 2, endSlots, 'Battery_Wall_Front', batActive);
     addAPanel(frontFold, flapShape(sledW - 2, 16, 2, { bottom: { slots: endSlots, d: BEND_SLOT_D } }), [
       slot(0, 9.5, 24, 5.5, 2.75),
-    ]);
-    const rearFold = addAHinge(sled, 0, sledD / 2, 0, sledW - 2, endSlots);
+    ], batActive);
+    const rearFold = addAHinge(sled, 0, sledD / 2, 0, sledW - 2, endSlots, 'Battery_Wall_Back', batActive);
     addAPanel(rearFold, flapShape(sledW - 2, 14, 2, { bottom: { slots: endSlots, d: BEND_SLOT_D } }), [
       slot(0, 7.5, 20, 6.5, 3),
-    ]);
+    ], batActive);
 
     const batGhost = new THREE.Group();
+    batGhost.userData.boneName = 'Battery_Pack';
     const packMesh = makeGhostBox(sledW - 6, sledH - 2, sledD - 8, boardFill);
     batGhost.add(packMesh);
     const usbc = makeGhostBox(10, 4, 3, boardAccentMat);
     usbc.position.set(0, 0, -(sledD - 8) / 2 - 1);
     batGhost.add(usbc);
     group.add(batGhost);
+    aGhosts.push({ group: batGhost, boneName: 'Battery_Pack', active: batActive });
 
     const slotX = batLayout.x;
     const stageZ = D / 2 + sledD / 2 + 28;
@@ -1621,10 +1676,14 @@ function buildAddons(d) {
   const driveLayouts = sledLayout.filter(s => s.type === 'drive');
   const rackExtra = showRack ? 120 : 0;
   driveLayouts.forEach((dl, di) => {
+    const drvActive = di < S.addons.driveCount;
+    const drvBone = `Drive_Cage_${di + 1}`;
     const drvW = DRV_W, drvD = Math.min(106, D - 14), drvH = 24;
     const drv = new THREE.Group();
+    drv.userData.boneName = drvBone;
     drv.rotation.x = -Math.PI / 2;
     group.add(drv);
+    aRoots.push({ group: drv, boneName: drvBone, active: drvActive });
 
     const sideSlots = hingeSlots(drvD);
     const backSlots = hingeSlots(drvW - 2);
@@ -1637,12 +1696,12 @@ function buildAddons(d) {
     });
     addAPanel(drv, baseShape, [
       ...vents(-drvW / 2 + 10, -drvD / 2 + 12, drvW / 2 - 10, drvD / 2 - 12, 'dots', 48),
-    ]);
+    ], drvActive);
 
     const sideFolds = [];
     let topBridgeFold = null;
-    [[-drvW / 2, Math.PI / 2, false], [drvW / 2, -Math.PI / 2, true]].forEach(([x, rz, hasTopLid]) => {
-      const wf = addAHinge(drv, x, 0, rz, drvD, sideSlots);
+    [[-drvW / 2, Math.PI / 2, false, 'L'], [drvW / 2, -Math.PI / 2, true, 'R']].forEach(([x, rz, hasTopLid, tag]) => {
+      const wf = addAHinge(drv, x, 0, rz, drvD, sideSlots, `${drvBone}_Wall_${tag}`, drvActive);
       sideFolds.push(wf);
       const wShape = flapShape(drvD, drvH, 2, {
         bottom: { slots: sideSlots, d: BEND_SLOT_D },
@@ -1655,23 +1714,24 @@ function buildAddons(d) {
         slot( 34, 17.2, 8, 3.0, 1.5),
         slot(0, 11.7, 32, 5.0, 2.5),
       ];
-      addAPanel(wf, wShape, wHoles);
+      addAPanel(wf, wShape, wHoles, drvActive);
 
       if (hasTopLid) {
-        topBridgeFold = addAHinge(wf, 0, drvH, 0, drvD - 6, topSlots);
+        topBridgeFold = addAHinge(wf, 0, drvH, 0, drvD - 6, topSlots, `${drvBone}_Top`, drvActive);
         addAPanel(topBridgeFold, flapShape(drvD - 6, drvW, 2, { bottom: { slots: topSlots, d: BEND_SLOT_D } }), [
           ...vents(-(drvD - 24) / 2, 10, (drvD - 24) / 2, drvW - 10, 'dots', 40),
-        ]);
+        ], drvActive);
       }
     });
 
-    const backFold = addAHinge(drv, 0, drvD / 2, 0, drvW - 2, backSlots);
+    const backFold = addAHinge(drv, 0, drvD / 2, 0, drvW - 2, backSlots, `${drvBone}_Wall_Back`, drvActive);
     addAPanel(backFold, flapShape(drvW - 2, drvH, 2, { bottom: { slots: backSlots, d: BEND_SLOT_D } }), [
       slot(0, 6.2, 44, 6.0, 3),
       slot(0, 17.2, 44, 6.0, 3),
-    ]);
+    ], drvActive);
 
     const driveGhosts = new THREE.Group();
+    driveGhosts.userData.boneName = `${drvBone}_SSDs`;
     [6.2, 17.2].forEach(cy => {
       const ssd = makeGhostBox(69.8, 8.2, Math.min(98, drvD - 6), boardFill);
       ssd.position.set(0, cy, 0);
@@ -1681,6 +1741,7 @@ function buildAddons(d) {
       driveGhosts.add(conn);
     });
     group.add(driveGhosts);
+    aGhosts.push({ group: driveGhosts, boneName: `${drvBone}_SSDs`, active: drvActive });
 
     const slotX = dl.x;
     const stageZ = D / 2 + drvD / 2 + 28;
@@ -1719,6 +1780,9 @@ function buildAddons(d) {
     group,
     panels: aPanels,
     hinges: aHinges,
+    roots: aRoots,
+    bolts: aBolts,
+    ghosts: aGhosts,
     update(t) {
       for (const fn of updaters) fn(t);
       group.updateMatrixWorld(true);
@@ -2298,54 +2362,67 @@ function exportSVG() {
 /* ───────── rigged 3D export for Blender (.glb) ───────── */
 function mergeSkinnedGeometries(parts) {
   if (!parts.length) return null;
-  let totalVerts = 0;
-  const prepared = [];
+  // Weld coincident vertices per bone (1 µm tolerance in meters) into an indexed,
+  // manifold mesh without custom split normals so Blender Auto Smooth & Bevel work cleanly.
+  const PREC = 1e6;
+  const vertMap = new Map();
+  const outPos = [];
+  const outUv = [];
+  const outSkinIdx = [];
+  const outSkinWgt = [];
+  const outIndices = [];
+
   for (const { geo, boneIndex, uvScale = 1 } of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    if (!g.getAttribute('normal')) g.computeVertexNormals();
-    const pos = g.getAttribute('position');
-    const count = pos.count;
-    totalVerts += count;
-    prepared.push({ g, count, boneIndex, uvScale });
-  }
-  const positions = new Float32Array(totalVerts * 3);
-  const normals = new Float32Array(totalVerts * 3);
-  const uvs = new Float32Array(totalVerts * 2);
-  const skinIndices = new Uint16Array(totalVerts * 4);
-  const skinWeights = new Float32Array(totalVerts * 4);
+    const pos = geo.getAttribute('position');
+    if (!pos) continue;
+    const uv = geo.getAttribute('uv');
+    const idx = geo.getIndex();
 
-  let offset = 0;
-  for (const { g, count, boneIndex, uvScale } of prepared) {
-    const pos = g.getAttribute('position');
-    const norm = g.getAttribute('normal');
-    const uv = g.getAttribute('uv');
-    for (let i = 0; i < count; i++) {
-      const vi = offset + i;
-      positions[vi * 3] = pos.getX(i);
-      positions[vi * 3 + 1] = pos.getY(i);
-      positions[vi * 3 + 2] = pos.getZ(i);
-      const nx = norm.getX(i), ny = norm.getY(i), nz = norm.getZ(i);
-      const nlen = Math.hypot(nx, ny, nz) || 1;
-      normals[vi * 3] = nx / nlen;
-      normals[vi * 3 + 1] = ny / nlen;
-      normals[vi * 3 + 2] = nz / nlen;
-      if (uv) {
-        uvs[vi * 2] = uv.getX(i) * uvScale;
-        uvs[vi * 2 + 1] = uv.getY(i) * uvScale;
+    const addVert = (i) => {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const qx = Math.round(x * PREC) || 0;
+      const qy = Math.round(y * PREC) || 0;
+      const qz = Math.round(z * PREC) || 0;
+      const key = `${boneIndex}|${qx},${qy},${qz}`;
+      let vi = vertMap.get(key);
+      if (vi === undefined) {
+        vi = outPos.length / 3;
+        vertMap.set(key, vi);
+        outPos.push(x, y, z);
+        if (uv) {
+          outUv.push(uv.getX(i) * uvScale, uv.getY(i) * uvScale);
+        } else {
+          outUv.push(0, 0);
+        }
+        outSkinIdx.push(boneIndex, 0, 0, 0);
+        outSkinWgt.push(1, 0, 0, 0);
       }
-      skinIndices[vi * 4] = boneIndex;
-      skinWeights[vi * 4] = 1.0;
+      return vi;
+    };
+
+    const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      const a = addVert(i0);
+      const b = addVert(i1);
+      const c = addVert(i2);
+      if (a === b || b === c || c === a) continue;
+      outIndices.push(a, b, c);
     }
-    offset += count;
-    g.dispose();
   }
 
+  if (!outIndices.length) return null;
+
+  const vertCount = outPos.length / 3;
   const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  merged.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
-  merged.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(outPos, 3));
+  merged.setAttribute('uv', new THREE.Float32BufferAttribute(outUv, 2));
+  merged.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(outSkinIdx, 4));
+  merged.setAttribute('skinWeight', new THREE.Float32BufferAttribute(outSkinWgt, 4));
+  const indexArray = vertCount > 65535 ? new Uint32Array(outIndices) : new Uint16Array(outIndices);
+  merged.setIndex(new THREE.BufferAttribute(indexArray, 1));
   return merged;
 }
 
@@ -2364,11 +2441,22 @@ async function exportBlenderGLB() {
   const SCALE = 0.001; // mm → meters for Blender (1 Blender unit = 1 m)
   const FOOT_NAMES = ['FL', 'BL', 'FR', 'BR'];
   const prevFold = S.fold;
+  const prevAddonFly = { ...addonFly };
+  const prevDriveSlotFly = [...driveSlotFly];
   const tempGeos = [];
   const tempMats = [];
   const tempTexs = [];
 
   try {
+    // Snap active addons to fully mounted state so export is never caught mid-fly-in
+    addonFly.rack = S.addons.rack ? 1 : 0;
+    addonFly.under = hasUnderBay() ? 1 : 0;
+    addonFly.battery = S.addons.battery ? 1 : 0;
+    driveSlotFly.length = Math.max(driveSlotFly.length, S.addons.driveCount);
+    for (let i = 0; i < driveSlotFly.length; i++) {
+      driveSlotFly[i] = i < S.addons.driveCount ? 1 : 0;
+    }
+
     // 1. Place live scene in exact Rest Pose (t = 0, flat sheet)
     applyFold(0);
 
@@ -2430,6 +2518,29 @@ async function exportBlenderGLB() {
       const mb = registerBone('Mainboard', armatureRoot);
       mb.position.copy(boardGroup.position).multiplyScalar(SCALE);
       mb.quaternion.copy(boardGroup.quaternion);
+    }
+
+    // Active Extension (Addon) bones: Rack-Mount Ears, Under-Bay, Battery Tray, 2.5" Drive Cages
+    const activeAddonRoots = addonAnim?.roots?.filter(r => r.active) || [];
+    const activeAddonHinges = addonAnim?.hinges?.filter(hg => hg.active && hg.boneName) || [];
+    const activeAddonGhosts = includeBoard ? (addonAnim?.ghosts?.filter(g => g.active) || []) : [];
+
+    for (const ar of activeAddonRoots) {
+      const ab = registerBone(ar.boneName, armatureRoot);
+      ab.position.copy(ar.group.position).multiplyScalar(SCALE);
+      ab.quaternion.copy(ar.group.quaternion);
+    }
+    for (const hg of activeAddonHinges) {
+      const parentName = hg.parent?.userData?.boneName;
+      const parentBone = boneByName.get(parentName) || armatureRoot;
+      const hb = registerBone(hg.boneName, parentBone);
+      hb.position.copy(hg.h.position).multiplyScalar(SCALE);
+      hb.quaternion.copy(hg.h.quaternion);
+    }
+    for (const ag of activeAddonGhosts) {
+      const gb = registerBone(ag.boneName, armatureRoot);
+      gb.position.copy(ag.group.position).multiplyScalar(SCALE);
+      gb.quaternion.copy(ag.group.quaternion);
     }
 
     exportScene.updateMatrixWorld(true);
@@ -2582,6 +2693,84 @@ async function exportBlenderGLB() {
       }
     }
 
+    // 6b. Collect and skin active Extensions (Rack-Mount, Under-Bay, Battery Tray, 2.5" Drive Cages)
+    if (addonAnim && activeAddonRoots.length) {
+      const addonMetalParts = [];
+      for (const { mesh, active } of addonAnim.panels) {
+        if (!active) continue;
+        const bName = mesh.parent?.userData?.boneName;
+        const bIdx = boneIndexByName.get(bName);
+        const bone = boneByName.get(bName);
+        if (bIdx === undefined || !bone) continue;
+        const g = mesh.geometry.clone();
+        g.scale(SCALE, SCALE, SCALE);
+        g.applyMatrix4(bone.matrixWorld);
+        addonMetalParts.push({ geo: g, boneIndex: bIdx });
+        tempGeos.push(g);
+      }
+      if (addonMetalParts.length) {
+        addSkinnedPart('Addons_Metal', addonMetalParts, metalMat);
+      }
+
+      const boltParts = [];
+      const boltMat4 = new THREE.Matrix4();
+      for (const { mesh, boneName, seatedPos, active } of addonAnim.bolts) {
+        if (!active) continue;
+        const bIdx = boneIndexByName.get(boneName);
+        const bone = boneByName.get(boneName);
+        if (bIdx === undefined || !bone) continue;
+        boltMat4.compose(seatedPos, mesh.quaternion, mesh.scale);
+        const g = mesh.geometry.clone();
+        g.applyMatrix4(boltMat4);
+        g.scale(SCALE, SCALE, SCALE);
+        g.applyMatrix4(bone.matrixWorld);
+        boltParts.push({ geo: g, boneIndex: bIdx });
+        tempGeos.push(g);
+      }
+      if (boltParts.length) {
+        const exportScrewMat = screwMat.clone();
+        exportScrewMat.name = 'Addons_Screws_Material';
+        tempMats.push(exportScrewMat);
+        addSkinnedPart('Addons_Bolts', boltParts, exportScrewMat);
+      }
+
+      if (activeAddonGhosts.length) {
+        const ghostMatGroups = new Map();
+        const localM = new THREE.Matrix4();
+        for (const ag of activeAddonGhosts) {
+          const bIdx = boneIndexByName.get(ag.boneName);
+          const bone = boneByName.get(ag.boneName);
+          if (bIdx === undefined || !bone) continue;
+          ag.group.updateMatrixWorld(true);
+          const inv = ag.group.matrixWorld.clone().invert();
+          ag.group.traverse(obj => {
+            if (!obj.isMesh || !obj.geometry) return;
+            localM.multiplyMatrices(inv, obj.matrixWorld);
+            const g = obj.geometry.clone();
+            g.applyMatrix4(localM);
+            g.scale(SCALE, SCALE, SCALE);
+            g.applyMatrix4(bone.matrixWorld);
+            tempGeos.push(g);
+            const key = obj.material === boardAccentMat ? 'Accent' : 'Body';
+            if (!ghostMatGroups.has(key)) ghostMatGroups.set(key, []);
+            ghostMatGroups.get(key).push({ geo: g, boneIndex: bIdx });
+          });
+        }
+        const ghostMatDefs = {
+          Body: { src: boardFill, opacity: 0.68, name: 'Addons_Ghost_Body_Mat' },
+          Accent: { src: boardAccentMat, opacity: 0.82, name: 'Addons_Ghost_Accent_Mat' },
+        };
+        for (const [key, parts] of ghostMatGroups.entries()) {
+          const def = ghostMatDefs[key];
+          const m = def.src.clone();
+          m.name = def.name;
+          m.opacity = def.opacity;
+          tempMats.push(m);
+          addSkinnedPart(`Addons_Ghosts_${key}`, parts, m);
+        }
+      }
+    }
+
     // 7. Sample exact folding & assembly choreography into Blender AnimationClips
     const SAMPLES = 72;
     const DURATION = 4.0; // seconds (120 frames at 30 fps in Blender)
@@ -2654,6 +2843,20 @@ async function exportBlenderGLB() {
       if (includeBoard) {
         recordSample('Mainboard', k, boardGroup.position, tmpQuat.copy(boardGroup.quaternion));
       }
+
+      for (const ar of activeAddonRoots) {
+        recordSample(ar.boneName, k, ar.group.position, tmpQuat.copy(ar.group.quaternion));
+      }
+      for (const hg of activeAddonHinges) {
+        hg.h.updateMatrix();
+        hg.f.updateMatrix();
+        tmpMat.multiplyMatrices(hg.h.matrix, hg.f.matrix);
+        tmpMat.decompose(tmpPos, tmpQuat, tmpScale);
+        recordSample(hg.boneName, k, tmpPos, tmpQuat);
+      }
+      for (const ag of activeAddonGhosts) {
+        recordSample(ag.boneName, k, ag.group.position, tmpQuat.copy(ag.group.quaternion));
+      }
     }
 
     const buildClip = (clipName, sampleIndices, clipTimes) => {
@@ -2702,6 +2905,9 @@ async function exportBlenderGLB() {
     console.error('GLB export failed:', err);
     toast('3D-Export fehlgeschlagen');
   } finally {
+    Object.assign(addonFly, prevAddonFly);
+    driveSlotFly.length = prevDriveSlotFly.length;
+    for (let i = 0; i < prevDriveSlotFly.length; i++) driveSlotFly[i] = prevDriveSlotFly[i];
     applyFold(prevFold);
     tempGeos.forEach(g => g.dispose());
     tempMats.forEach(m => m.dispose());
@@ -2934,6 +3140,7 @@ function seg(id, key, after) {
 }
 seg('#tileSeg', 'tile');
 seg('#pwrSeg', 'pwrType', () => { clampPwr(); syncPwrUI(); });
+seg('#pwrIconSeg', 'pwrIcon', () => syncPwrUI());
 seg('#ventSeg', 'vents', () => syncPwrUI());
 const syncEngrMode = seg('#engrModeSeg', 'engrMode', () => syncEngrOptions());
 const syncEngr = seg('#engrSeg', 'engr');
@@ -2950,6 +3157,11 @@ const pwrCrossYEl = $('#pwrCrossY');
 const pwrHandleEl = $('#pwrHandle');
 const pwrCoordBadgeEl = $('#pwrCoordBadge');
 
+const PWR_HANDLE_SVG = {
+  power: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M7.05 6.05a8 8 0 1 0 9.9 0"/></svg>',
+  heart: '<svg viewBox="3.2 3.2 6.6 6.6" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="4.035" y="4.035" width="0.93" height="0.93" rx="0.465"/><rect x="5.035" y="4.035" width="0.93" height="0.93" rx="0.19"/><rect x="7.035" y="4.035" width="0.93" height="0.93" rx="0.19"/><rect x="8.035" y="4.035" width="0.93" height="0.93" rx="0.465"/><rect x="4.035" y="5.035" width="0.93" height="0.93" rx="0.465"/><rect x="5.035" y="5.035" width="0.93" height="0.93" rx="0.465"/><rect x="6.035" y="5.035" width="0.93" height="0.93" rx="0.19"/><rect x="7.035" y="5.035" width="0.93" height="0.93" rx="0.19"/><rect x="8.035" y="5.035" width="0.93" height="0.93" rx="0.19"/><rect x="4.035" y="6.035" width="0.93" height="0.93" rx="0.465"/><rect x="5.035" y="6.035" width="0.93" height="0.93" rx="0.465"/><rect x="6.035" y="6.035" width="0.93" height="0.93" rx="0.19"/><rect x="7.035" y="6.035" width="0.93" height="0.93" rx="0.19"/><rect x="8.035" y="6.035" width="0.93" height="0.93" rx="0.19"/><rect x="5.035" y="7.035" width="0.93" height="0.93" rx="0.19"/><rect x="6.035" y="7.035" width="0.93" height="0.93" rx="0.465"/><rect x="7.035" y="7.035" width="0.93" height="0.93" rx="0.19"/><rect x="6.035" y="8.035" width="0.93" height="0.93" rx="0.19"/></svg>',
+};
+
 function syncPwrUI() {
   clampPwr();
   const has = S.pwrType !== 'none';
@@ -2957,6 +3169,13 @@ function syncPwrUI() {
   if (pwrOptsEl) pwrOptsEl.hidden = !has;
   if (pwrNoneMsgEl) pwrNoneMsgEl.hidden = has;
   if (pwrPadVentsEl) pwrPadVentsEl.hidden = S.vents === 'none';
+  if (pwrHandleEl) {
+    const iconHtml = PWR_HANDLE_SVG[S.pwrIcon] || PWR_HANDLE_SVG.power;
+    if (pwrHandleEl.dataset.icon !== S.pwrIcon) {
+      pwrHandleEl.innerHTML = iconHtml;
+      pwrHandleEl.dataset.icon = S.pwrIcon;
+    }
+  }
 
   const m = pwrMargin();
   const maxX = Math.max(m, S.L - m);
@@ -3238,7 +3457,6 @@ for (let i = 0; i < STEPS; i++) {
 function goStep(i) {
   S.step = Math.max(0, Math.min(STEPS - 1, i));
   steps.forEach((s, j) => s.hidden = j !== S.step);
-  $('#stepNo').textContent = String(S.step + 1).padStart(2, '0');
   $('#stepTitle').textContent = steps[S.step].dataset.title;
   [...dotsEl.children].forEach((b, j) => { b.classList.toggle('cur', j === S.step); b.classList.toggle('done', j < S.step); });
   $('#prevBtn').style.visibility = S.step === 0 ? 'hidden' : 'visible';
@@ -3263,7 +3481,9 @@ function renderSpecs() {
   const grams = net.area * T * 0.00268;
   const activeSides = Object.entries(S.ioSides).filter(([, v]) => v).map(([k]) => SIDE_NAMES[k]);
   const ioSummary = activeSides.length ? `${activeSides.join(', ')} (${S.tile} mm)` : 'Keine';
-  const pwrSummary = S.pwrType === 'none' ? 'Keiner' : `Steck-Kork Ø ${S.pwrType} mm (X ${S.pwrX} · Y ${S.pwrY} mm)`;
+  const pwrSummary = S.pwrType === 'none'
+    ? 'Keiner'
+    : `Steck-Kork Ø ${S.pwrType} mm${S.pwrIcon === 'heart' ? ' · Herzlogo' : ''} (X ${S.pwrX} · Y ${S.pwrY} mm)`;
   const activeAddons = [];
   if (S.addons.rack) activeAddons.push(ADDON_NAMES.rack);
   if (S.addons.battery) activeAddons.push(ADDON_NAMES.battery);
@@ -3304,6 +3524,7 @@ $('#boardBtn').onclick = e => {
   e.currentTarget.classList.toggle('is-on', S.board);
   e.currentTarget.setAttribute('aria-pressed', S.board);
   if (root) applyFold(S.fold);
+  requestRender(true);
 };
 
 /* ───────── PWA Service Worker & Install ───────── */

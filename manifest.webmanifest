@@ -2,7 +2,7 @@
   "id": "secondheart-configurator",
   "name": "SecondHeart",
   "short_name": "SecondHeart",
-  "description": "Alter Laptop. Neuer Server. Maßgeschneidertes Blech- und Korkgehäuse plus SecondHeartOS.",
+  "description": "Alter Laptop. Neuer Server. Maßgeschneidertes Blech- und Korkgehäuse plus HeartOS.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

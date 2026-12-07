@@ -126,8 +126,8 @@ scene.environmentIntensity = 0.92;
 
 const camera = new THREE.PerspectiveCamera(32, 1, 5, 12000);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x50545a, 0.78));
-const sun = new THREE.DirectionalLight(0xffffff, 1.65);
+scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x4a505a, 0.78));
+const sun = new THREE.DirectionalLight(0xfafcff, 1.65);
 sun.position.set(-260, 620, 320);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -189,17 +189,18 @@ scene.add(ground);
 
 /* ───────── materials ───────── */
 const caseMat = new THREE.MeshStandardMaterial({
-  color: 0xc9c9c6,
+  color: 0xc6ccd4,
   metalness: 0.85,
   roughness: 0.36,
 });
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16 });
 const bendMat = new THREE.LineDashedMaterial({ color: 0xee233c, dashSize: 4, gapSize: 3, transparent: true });
 const engrMat = new THREE.MeshStandardMaterial({
-  color: 0xffffff,
+  color: 0x3a3b3e,
   transparent: true,
-  roughness: 0.65,
-  metalness: 0.05,
+  opacity: 0.86,
+  roughness: 0.88,
+  metalness: 0.14,
   depthWrite: false,
   polygonOffset: true,
   polygonOffsetFactor: -2,
@@ -266,7 +267,7 @@ const pwrIconMat = new THREE.MeshStandardMaterial({
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 });
 
-// Subtle status pulse ring around cork power button when SecondHeartOS chapter is active
+// Subtle status pulse ring around cork power button when HeartOS chapter is active
 const osPulseMat = new THREE.MeshBasicMaterial({
   color: 0xee233c,
   transparent: true,
@@ -715,7 +716,7 @@ function buildCork(footCoords) {
   barGeo.translate(0, capR * 0.35, CORK_T + 0.03);
   btnGroup.add(new THREE.Mesh(barGeo, pwrIconMat));
 
-  // Subtle red status halo flush on the aluminum lid around the cork power button (SecondHeartOS chapter)
+  // Subtle red status halo flush on the aluminum lid around the cork power button (HeartOS chapter)
   const pulseGeo = new THREE.RingGeometry(holeR + 0.6, holeR + 1.8, 32);
   pulseGeo.translate(0, 0, flangeH + T + 0.18);
   const pulseRing = new THREE.Mesh(pulseGeo, osPulseMat);
@@ -945,22 +946,39 @@ const addTabs = (f) => {
     const px = imgData.data;
     for (let i = 0; i < px.length; i += 4) {
       if (px[i + 3] === 0) continue;
-      const r = px[i], g = px[i + 1], b = px[i + 2];
-      const redness = Math.max(0, Math.min(1, (r - Math.max(g, b)) / 90));
-      const neutral = 1 - redness;
-      px[i]     = Math.round(r * redness + 38 * neutral);
-      px[i + 1] = Math.round(g * redness + 38 * neutral);
-      px[i + 2] = Math.round(b * redness + 40 * neutral);
+      px[i] = 255;
+      px[i + 1] = 255;
+      px[i + 2] = 255;
     }
     octx.putImageData(imgData, 0, 0);
+
+    const b = document.createElement('canvas');
+    b.width = sw; b.height = sh;
+    const bctx = b.getContext('2d');
+    bctx.fillStyle = '#ffffff';
+    bctx.fillRect(0, 0, sw, sh);
+    bctx.save();
+    bctx.filter = 'blur(2px)';
+    bctx.globalCompositeOperation = 'destination-out';
+    bctx.drawImage(out, 0, 0);
+    bctx.restore();
+    bctx.globalCompositeOperation = 'destination-over';
+    bctx.fillStyle = '#000000';
+    bctx.fillRect(0, 0, sw, sh);
 
     const tex = new THREE.CanvasTexture(out);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
+
+    const bumpTex = new THREE.CanvasTexture(b);
+    bumpTex.anisotropy = 8;
+
     const mat = engrMat.clone();
     mat.map = tex;
+    mat.bumpMap = bumpTex;
+    mat.bumpScale = 0.85;
 
-    let lh = 10, lwLogo = lh * (sw / sh);
+    let lh = 6.5, lwLogo = lh * (sw / sh);
     const maxW = W / 2 - 26;
     if (lwLogo > maxW) { lh *= maxW / lwLogo; lwLogo = maxW; }
     const decal = new THREE.Mesh(new THREE.PlaneGeometry(lwLogo, lh), mat);
@@ -969,6 +987,7 @@ const addTabs = (f) => {
     tf.add(decal);
     tf.userData.topDecal = decal;
     applyFold(curFold);
+    needs3DRender = true;
   };
   logoImg.src = 'icons/product-logo.png';
 
@@ -1214,11 +1233,14 @@ function readScroll() {
 
   scrollCue?.classList.toggle('is-hidden', y > 80);
 
-  if (!storyEl) return;
-  const rect = storyEl.getBoundingClientRect();
-  const maxScroll = Math.max(1, storyEl.offsetHeight - window.innerHeight);
-  targetProgress = Math.min(1, Math.max(0, -rect.top / maxScroll));
-  updateChapterUI(getChapterIndex(targetProgress));
+  if (storyEl) {
+    const rect = storyEl.getBoundingClientRect();
+    const maxScroll = Math.max(1, storyEl.offsetHeight - window.innerHeight);
+    targetProgress = Math.min(1, Math.max(0, -rect.top / maxScroll));
+    updateChapterUI(getChapterIndex(targetProgress));
+  }
+
+  updateCaseSpinScroll();
 }
 
 window.addEventListener('scroll', readScroll, { passive: true });
@@ -1347,6 +1369,110 @@ function loop(now = performance.now()) {
   }
   updateBitField(now);
   requestAnimationFrame(loop);
+}
+
+/* ───────── Scroll-driven 360° Case Image Sequence (#gehaeuse) ───────── */
+let updateCaseSpinScroll = () => {};
+
+{
+  const spinSection = document.getElementById('gehaeuse');
+  const spinCanvas = document.getElementById('caseSpinCanvas');
+
+  if (spinSection && spinCanvas) {
+    const sctx = spinCanvas.getContext('2d');
+    const SPIN_FRAMES = 49;
+    const frames = new Array(SPIN_FRAMES);
+    let targetSpinFrame = 0;
+    let drawnSpinFrame = -1;
+    let preloadedAll = false;
+
+    function frameUrl(idx) {
+      return `media/case-spin/${String(idx).padStart(2, '0')}.webp?v=3`;
+    }
+
+    function drawSpinFrame(idx) {
+      if (!sctx) return;
+      let img = frames[idx];
+      let actualIdx = idx;
+
+      if (!img || !img.complete || img.naturalWidth === 0) {
+        // Fallback to nearest already-loaded frame while streaming in
+        let bestDist = Infinity;
+        for (let i = 0; i < SPIN_FRAMES; i++) {
+          const cand = frames[i];
+          if (cand && cand.complete && cand.naturalWidth > 0) {
+            const d = Math.abs(i - idx);
+            if (d < bestDist) {
+              bestDist = d;
+              img = cand;
+              actualIdx = i;
+            }
+          }
+        }
+      }
+
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      if (actualIdx === drawnSpinFrame) return;
+
+      if (spinCanvas.width !== img.naturalWidth || spinCanvas.height !== img.naturalHeight) {
+        spinCanvas.width = img.naturalWidth;
+        spinCanvas.height = img.naturalHeight;
+      }
+      sctx.clearRect(0, 0, spinCanvas.width, spinCanvas.height);
+      sctx.drawImage(img, 0, 0, spinCanvas.width, spinCanvas.height);
+      drawnSpinFrame = actualIdx;
+    }
+
+    function loadFrame(idx, highPriority = false) {
+      if (frames[idx]) return;
+      const img = new Image();
+      img.decoding = 'async';
+      if (highPriority) img.fetchPriority = 'high';
+      img.onload = () => {
+        if (idx === targetSpinFrame || drawnSpinFrame === -1) {
+          drawnSpinFrame = -1;
+          drawSpinFrame(targetSpinFrame);
+        }
+      };
+      img.src = frameUrl(idx);
+      frames[idx] = img;
+    }
+
+    function preloadAllFrames() {
+      if (preloadedAll) return;
+      preloadedAll = true;
+      for (let i = 1; i < SPIN_FRAMES; i++) {
+        loadFrame(i);
+      }
+    }
+
+    // Eagerly load first frame so the stage is immediately populated
+    loadFrame(0, true);
+
+    if ('IntersectionObserver' in window) {
+      const spinObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          preloadAllFrames();
+          spinObs.disconnect();
+        }
+      }, { rootMargin: '900px 0px' });
+      spinObs.observe(spinSection);
+    } else {
+      preloadAllFrames();
+    }
+
+    updateCaseSpinScroll = () => {
+      const rect = spinSection.getBoundingClientRect();
+      const maxScroll = Math.max(1, spinSection.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / maxScroll));
+      const idx = Math.round(progress * (SPIN_FRAMES - 1));
+
+      if (idx !== targetSpinFrame) {
+        targetSpinFrame = idx;
+        drawSpinFrame(idx);
+      }
+    };
+  }
 }
 
 /* ───────── Fixed viewport dot-matrix with fading 0 / 1 glyphs ───────── */
