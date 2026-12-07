@@ -1,5 +1,5 @@
 /* Service Worker for 2ndHeart PWA */
-const CACHE_NAME = 'secondheart-v59';
+const CACHE_NAME = 'secondheart-v73';
 
 const STATIC_ASSETS = [
   './',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   'configurator.html',
   'style.css',
   'app.js',
+  'bitfield.js',
   'manifest.webmanifest',
   'fonts/GeistPixel-Square.woff2',
   'fonts/GeistMono-Variable.woff2',

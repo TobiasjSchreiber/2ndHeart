@@ -18,9 +18,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap">
-  <link rel="stylesheet" href="landing.css?v=58">
+  <link rel="stylesheet" href="landing.css?v=70">
 </head>
 <body>
+
+  <canvas id="bitField" aria-hidden="true"></canvas>
 
   <header class="topbar" id="topbar">
     <a href="#top" class="brand" aria-label="SecondHeart">
@@ -30,6 +32,7 @@
     <nav class="top-nav" aria-label="Hauptnavigation">
       <a href="#story">Konzept</a>
       <a href="#vorteile">Vorteile</a>
+      <a href="#os">OS</a>
       <a href="#kaufen">Varianten</a>
     </nav>
     <a href="configurator.html" class="nav-cta">Konfigurator</a>
@@ -198,7 +201,25 @@
       </div>
     </section>
 
-    <!-- 04 // VARIANTEN & VERGLEICH -->
+    <!-- 04 // SECONDHEARTOS -->
+    <section class="os-showcase" id="os" aria-label="SecondHeartOS">
+      <div class="wrap os-grid">
+        <div class="os-head">
+          <h2 class="os-title">SecondHeart<em>OS.</em></h2>
+          <p class="os-lead">
+            Klare Oberfläche und 100 % textbasiertes Terminal — komplett per SSH bedienbar.
+          </p>
+        </div>
+
+        <div class="os-stage">
+          <video class="os-video" autoplay muted loop playsinline preload="metadata" aria-label="Vorschau von SecondHeartOS">
+            <source src="media/secondheart-os.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 // VARIANTEN & VERGLEICH -->
     <section class="shop" id="kaufen" aria-label="Varianten und Preise">
       <div class="wrap">
         <div class="shop-cards" data-reveal>
@@ -321,7 +342,7 @@
           <p class="foot-copy">
             SecondHeart macht aus ausgemusterten Laptops langlebige, leise Homeserver aus Aluminium und Naturkork — für echte Datenhoheit und weniger Elektroschrott.
           </p>
-          <a href="mailto:hello@secondheart.tech" class="foot-mail">hello@secondheart.tech</a>
+          <a href="mailto:secondheartdesign@gmail.com" class="foot-mail">secondheartdesign@gmail.com</a>
         </div>
 
         <nav class="foot-col" aria-label="Bereiche">
@@ -330,6 +351,7 @@
             <li><a href="#top">Start</a></li>
             <li><a href="#story">Konzept</a></li>
             <li><a href="#vorteile">Vorteile</a></li>
+            <li><a href="#os">SecondHeartOS</a></li>
             <li><a href="#kaufen">Varianten</a></li>
             <li><a href="configurator.html">Konfigurator</a></li>
           </ul>
@@ -348,7 +370,7 @@
                 <span>@secondheartservers</span>
               </a>
             </li>
-            <li><a href="mailto:hello@secondheart.tech">Kontakt aufnehmen</a></li>
+            <li><a href="mailto:secondheartdesign@gmail.com">Kontakt aufnehmen</a></li>
           </ul>
         </div>
       </div>
@@ -369,7 +391,7 @@
       <button type="button" class="legal-dlg-close" onclick="this.closest('dialog').close()" aria-label="Schließen">✕</button>
     </div>
     <p>SecondHeart · Angaben gemäß § 5 DDG</p>
-    <p>Kontakt: <a href="mailto:hello@secondheart.tech">hello@secondheart.tech</a></p>
+    <p>Kontakt: <a href="mailto:secondheartdesign@gmail.com">secondheartdesign@gmail.com</a></p>
     <p>Platzhalter für vollständige Anschrift und vertretungsberechtigte Person.</p>
   </dialog>
 
@@ -379,9 +401,9 @@
       <button type="button" class="legal-dlg-close" onclick="this.closest('dialog').close()" aria-label="Schließen">✕</button>
     </div>
     <p>Diese Website verwendet kein Tracking, keine Werbe-Cookies und keine Analyse-Dienste Dritter.</p>
-    <p>Bei Fragen zum Datenschutz erreichst du uns unter <a href="mailto:hello@secondheart.tech">hello@secondheart.tech</a>.</p>
+    <p>Bei Fragen zum Datenschutz erreichst du uns unter <a href="mailto:secondheartdesign@gmail.com">secondheartdesign@gmail.com</a>.</p>
   </dialog>
 
-  <script type="module" src="landing-scene.js?v=39"></script>
+  <script type="module" src="landing-scene.js?v=43"></script>
 </body>
 </html>
