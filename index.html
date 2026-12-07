@@ -3,257 +3,385 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>2ndHeart — Configurator</title>
-  <meta name="theme-color" content="#0c0c0c">
-  <meta name="description" content="2ndHeart — Laptop-Mainboard Gehäuse-Konfigurator für Upcycling-Projekte">
+  <title>SecondHeart — Alter Laptop. Neuer Server.</title>
+  <meta name="theme-color" content="#0b0b0c">
+  <meta name="description" content="SecondHeart macht aus deinem alten Laptop-Mainboard einen eigenen Homeserver — maßgeschneidertes Blech- und Korkgehäuse plus SecondHeartOS.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="2ndHeart">
+  <meta name="apple-mobile-web-app-title" content="SecondHeart">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap">
+  <link rel="stylesheet" href="landing.css?v=58">
 </head>
 <body>
-  <main id="view">
-    <canvas id="c" aria-label="3D-Vorschau des Gehäuses"></canvas>
 
-    <header class="brand">
-      <img src="icons/logo.png" alt="2ndHeart" class="brand-logo">
-    </header>
+  <header class="topbar" id="topbar">
+    <a href="#top" class="brand" aria-label="SecondHeart">
+      <img src="icons/logo-dark.png" alt="SecondHeart" class="brand-logo brand-logo-dark">
+      <img src="icons/logo.png" alt="" aria-hidden="true" class="brand-logo brand-logo-light">
+    </a>
+    <nav class="top-nav" aria-label="Hauptnavigation">
+      <a href="#story">Konzept</a>
+      <a href="#vorteile">Vorteile</a>
+      <a href="#kaufen">Varianten</a>
+    </nav>
+    <a href="configurator.html" class="nav-cta">Konfigurator</a>
+  </header>
 
-    <div class="readout" id="readout" aria-live="polite">000 × 000 × 00</div>
+  <main>
+    <!-- 01 // HERO -->
+    <section class="hero" id="top">
+      <div class="hero-media" aria-hidden="true">
+        <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="auto">
+          <source src="media/hero.mp4" type="video/mp4">
+        </video>
+        <div class="hero-placeholder" id="heroPlaceholder">
+          <div class="ph-dots"></div>
+        </div>
+      </div>
 
-    <div class="tools">
-      <button id="installBtn" class="icon-btn" title="App installieren" aria-label="App installieren" hidden>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
-      </button>
-      <button id="boardBtn" class="icon-btn is-on" aria-pressed="true" title="Mainboard ein/aus">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1.5"/><rect x="7" y="9" width="5" height="5"/><path d="M15 9h3M15 12h3M15 15h3M3 9H1M3 15H1"/></svg>
-      </button>
-      <button id="resetBtn" class="icon-btn" title="Ansicht zurücksetzen">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
-      </button>
-    </div>
+      <div class="hero-inner">
+        <h1 class="hero-title">
+          Alter Laptop. Neuer <em>Server.</em>
+        </h1>
+        <p class="hero-sub">
+          Mainboard raus. Maßgeschneidertes Gehäuse rum. SecondHeartOS drauf.
+        </p>
+        <div class="hero-actions">
+          <a href="configurator.html" class="btn btn-primary">Gehäuse konfigurieren</a>
+        </div>
+      </div>
+    </section>
 
-    <div class="fold">
-      <button id="playBtn" class="play" aria-label="Falten abspielen">
-        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
-      </button>
-      <span class="fold-lbl">FLAT</span>
-      <input id="fold" type="range" min="0" max="1000" value="1000" aria-label="Faltung">
-      <span class="fold-lbl">CASE</span>
-      <output id="foldOut" class="fold-out">100</output>
-    </div>
+    <!-- 02 // SCROLL-DRIVEN 3D CASE -->
+    <section class="story" id="story" aria-label="Funktionsweise im 3D-Modell">
+      <div class="story-sticky" id="storySticky" data-side="left">
+        <canvas id="caseCanvas" aria-label="Animiertes 3D-Modell des SecondHeart-Gehäuses"></canvas>
 
-    <div class="toast" id="toast" role="status"></div>
+        <div class="story-hud">
+          <div class="story-progress" aria-label="Kapitel">
+            <span class="story-counter" id="storyCounter">01 / 04</span>
+            <div class="story-ticks" id="storyTicks" role="tablist" aria-label="Schritte">
+              <button type="button" class="tick is-active" data-step="0" aria-label="Kapitel 1: Fertiges Gehäuse"></button>
+              <button type="button" class="tick" data-step="1" aria-label="Kapitel 2: Mainboard"></button>
+              <button type="button" class="tick" data-step="2" aria-label="Kapitel 3: Blech und Kork"></button>
+              <button type="button" class="tick" data-step="3" aria-label="Kapitel 4: SecondHeartOS und Apps"></button>
+            </div>
+          </div>
+
+          <div class="story-chapters">
+            <!-- 01: Text LEFT, 3D RIGHT -->
+            <article class="chapter is-active" data-chapter="0" data-align="left">
+              <h2 class="chapter-title">Minimal.<br><em>Maßgeschneidert.</em></h2>
+              <p class="chapter-copy">
+                Aus deinem ausgemusterten Laptop wird ein kompakter, leiser Homeserver aus Aluminium und Kork.
+              </p>
+            </article>
+
+            <!-- 02: Text RIGHT, 3D LEFT -->
+            <article class="chapter" data-chapter="1" data-align="right">
+              <h2 class="chapter-title">Nur das<br><em>Mainboard.</em></h2>
+              <p class="chapter-copy">
+                Laptop aufschrauben, Mainboard einsetzen. Kork isoliert und dämpft, Laschen klemmen es fest — Ports passen durch das Ausbrech-Raster.
+              </p>
+            </article>
+
+            <!-- 03: Text LEFT, 3D RIGHT -->
+            <article class="chapter" data-chapter="2" data-align="left">
+              <h2 class="chapter-title">Zwei Platten.<br><em>Auf Maß.</em></h2>
+              <p class="chapter-copy">
+                Eine Aluminiumplatte und eine Korkplatte — exakt nach deinen Maßen gelasert und ohne Spezialwerkzeug von Hand gefaltet.
+              </p>
+            </article>
+
+            <!-- 04: Text + Apps RIGHT, 3D LEFT -->
+            <article class="chapter chapter-apps" data-chapter="3" data-align="right">
+              <h2 class="chapter-title">Deine Apps.<br><em>Ein Klick.</em></h2>
+              <p class="chapter-copy">
+                SecondHeartOS ist direkt dabei — installiere typische Homeserver-Apps ohne Terminal-Hürde.
+              </p>
+              <ul class="app-grid" aria-label="Installierbare Homeserver-Apps">
+                <li class="app-tile">
+                  <img src="icons/apps/nextcloud.svg" alt="Nextcloud" class="app-icon" width="44" height="44" loading="lazy">
+                  <span class="app-name">Nextcloud</span>
+                </li>
+                <li class="app-tile">
+                  <img src="icons/apps/immich.svg" alt="Immich" class="app-icon" width="44" height="44" loading="lazy">
+                  <span class="app-name">Immich</span>
+                </li>
+                <li class="app-tile">
+                  <img src="icons/apps/jellyfin.svg" alt="Jellyfin" class="app-icon" width="44" height="44" loading="lazy">
+                  <span class="app-name">Jellyfin</span>
+                </li>
+                <li class="app-tile">
+                  <img src="icons/apps/home-assistant.svg" alt="Home Assistant" class="app-icon" width="44" height="44" loading="lazy">
+                  <span class="app-name">Home Assistant</span>
+                </li>
+                <li class="app-tile">
+                  <img src="icons/apps/pi-hole.svg" alt="Pi-hole" class="app-icon" width="44" height="44" loading="lazy">
+                  <span class="app-name">Pi-hole</span>
+                </li>
+                <li class="app-tile">
+                  <img src="icons/apps/vaultwarden.svg" alt="Vaultwarden" class="app-icon" width="44" height="44" loading="lazy">
+                  <span class="app-name">Vaultwarden</span>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 // VORTEILE -->
+    <section class="pillars" id="vorteile" aria-label="Vorteile von SecondHeart">
+      <div class="wrap">
+        <div class="pillars-grid">
+          <!-- 01 Datenschutz -->
+          <article class="pillar-item" id="datenschutz" data-reveal style="--d:0ms">
+            <div class="pillar-stage">
+              <img class="pillar-img" src="media/vorteil-datenschutz.webp" alt="Lokaler Datenschutz auf deinem eigenen Homeserver" loading="lazy" decoding="async">
+            </div>
+            <div class="pillar-body">
+              <h3 class="pillar-title">Deine Daten. Dein <em>Zuhause.</em></h3>
+              <p class="pillar-text">
+                Fotos, Dokumente und Backups bleiben auf deiner eigenen Festplatte — kein fremder Konzern, kein Tracking, keine Cloud-AGB.
+              </p>
+            </div>
+          </article>
+
+          <!-- 02 Keine Abos -->
+          <article class="pillar-item" id="keine-abos" data-reveal style="--d:70ms">
+            <div class="pillar-stage">
+              <img class="pillar-img" src="media/vorteil-basteln.webp" alt="Laptop-Mainboard selbst verbauen statt Cloud-Abos zahlen" loading="lazy" decoding="async">
+            </div>
+            <div class="pillar-body">
+              <h3 class="pillar-title">Einmal bauen. Keine <em>Miete.</em></h3>
+              <p class="pillar-text">
+                Schluss mit monatlichen Gebühren für Cloud-Speicher, Fotos oder Passwörter. Dein Server läuft dauerhaft ohne laufende Abo-Kosten.
+              </p>
+            </div>
+          </article>
+
+          <!-- 03 Günstiger -->
+          <article class="pillar-item" id="guenstiger" data-reveal style="--d:140ms">
+            <div class="pillar-stage">
+              <img class="pillar-img" src="media/vorteil-hardware.webp" alt="Vorhandene Laptop-Hardware weiterverwenden" loading="lazy" decoding="async">
+            </div>
+            <div class="pillar-body">
+              <h3 class="pillar-title">Leistung, die <em>schon da ist.</em></h3>
+              <p class="pillar-text">
+                Ein alter Laptop bringt CPU, RAM und SSD bereits mit — du sparst dir teure neue Server-Hardware und zahlst nur das Gehäuse.
+              </p>
+            </div>
+          </article>
+
+          <!-- 04 Umweltfreundlich -->
+          <article class="pillar-item" id="umweltfreundlich" data-reveal style="--d:210ms">
+            <div class="pillar-stage">
+              <img class="pillar-img" src="media/vorteil-recycling.webp" alt="Elektroschrott vermeiden durch Weiterverwendung alter Laptops" loading="lazy" decoding="async">
+            </div>
+            <div class="pillar-body">
+              <h3 class="pillar-title">Zweites Leben. Kein <em>Müll.</em></h3>
+              <p class="pillar-text">
+                Defektes Display oder schwacher Akku bedeuten nicht das Ende. Mit Aluminium, Naturkork und deinem alten Mainboard vermeidest du Elektroschrott.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 // VARIANTEN & VERGLEICH -->
+    <section class="shop" id="kaufen" aria-label="Varianten und Preise">
+      <div class="wrap">
+        <div class="shop-cards" data-reveal>
+          <!-- Variante 1: DIY -->
+          <article class="shop-card">
+            <div class="shop-visual" aria-hidden="true">
+              <svg viewBox="0 0 280 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="34" y="34" width="68" height="82" rx="2" stroke="#c29a6c" stroke-opacity="0.55" stroke-width="1"/>
+                <rect x="44" y="44" width="48" height="44" rx="1.5" stroke="#c29a6c" stroke-opacity="0.3" stroke-dasharray="2 3" stroke-width="1"/>
+                <circle cx="84" cy="103" r="4" stroke="#c29a6c" stroke-opacity="0.6" stroke-width="1"/>
+                <path d="M138 20h72v28h28v52h-28v32h-72v-32h-22V48h22V20z" stroke="#f0f0f0" stroke-opacity="0.72" stroke-width="1"/>
+                <path d="M138 48h72M138 100h72M138 48v52M210 48v52" stroke="#f0f0f0" stroke-opacity="0.28" stroke-dasharray="3 3" stroke-width="1"/>
+                <rect x="154" y="60" width="40" height="28" rx="1.5" stroke="#f0f0f0" stroke-opacity="0.24" stroke-width="1"/>
+              </svg>
+            </div>
+            <div class="shop-card-body">
+              <div class="shop-card-head">
+                <h3 class="shop-name">SecondHeart <em>DIY</em></h3>
+                <p class="shop-price">Kostenlos</p>
+              </div>
+              <p class="shop-desc">Schnittmuster &amp; OS für deinen eigenen Lasercutter oder lokalen Fertiger.</p>
+              <div class="shop-actions">
+                <a href="configurator.html" class="btn btn-secondary">Konfigurieren</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Variante 2: Kit -->
+          <article class="shop-card shop-card-featured">
+            <div class="shop-visual" aria-hidden="true">
+              <svg viewBox="0 0 280 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="140" cy="118" rx="68" ry="13" fill="#000" fill-opacity="0.45"/>
+                <path d="M88 105l11 5v4l-11-5v-4zM181 110l11-5v4l-11 5v-4zM135 122h10v4h-10v-4z" fill="#c29a6c" fill-opacity="0.85"/>
+                <path d="M74 75l66-28 66 28-66 28-66-28z" fill="#18181a" stroke="#f0f0f0" stroke-opacity="0.65" stroke-width="1"/>
+                <path d="M74 75v22l66 28v-22L74 75z" fill="#111113" stroke="#f0f0f0" stroke-opacity="0.35" stroke-width="1"/>
+                <path d="M206 75v22l-66 28v-22l66-28z" fill="#141416" stroke="#f0f0f0" stroke-opacity="0.45" stroke-width="1"/>
+                <g fill="#f0f0f0" fill-opacity="0.45">
+                  <circle cx="151" cy="68" r="1.2"/><circle cx="158" cy="71.5" r="1.2"/><circle cx="165" cy="75" r="1.2"/>
+                  <circle cx="144" cy="71.5" r="1.2"/><circle cx="151" cy="75" r="1.2"/><circle cx="158" cy="78.5" r="1.2"/>
+                  <circle cx="137" cy="75" r="1.2"/><circle cx="144" cy="78.5" r="1.2"/><circle cx="151" cy="82" r="1.2"/>
+                </g>
+                <ellipse cx="174" cy="67" rx="4.8" ry="2.8" fill="#c29a6c"/>
+              </svg>
+            </div>
+            <div class="shop-card-body">
+              <div class="shop-card-head">
+                <h3 class="shop-name">SecondHeart <em>Kit</em></h3>
+                <p class="shop-price">Ab 69 €</p>
+              </div>
+              <p class="shop-desc">Maßgefertigte Aluminium- &amp; Korkplatte geliefert — direkt bereit zum Falten.</p>
+              <div class="shop-actions">
+                <a href="configurator.html" class="btn btn-primary">Konfigurieren</a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="shop-table" data-reveal>
+          <div class="shop-row">
+            <div class="shop-label">Gehäuse</div>
+            <div class="shop-val">
+              <strong>Schnittmuster .svg</strong>
+              <span>Export für Lasercutter &amp; Eigenbau</span>
+            </div>
+            <div class="shop-val">
+              <strong>Maßgefertigt geliefert</strong>
+              <span>1 mm Aluminium + 5 mm Kork</span>
+            </div>
+          </div>
+
+          <div class="shop-row">
+            <div class="shop-label">Mainboard</div>
+            <div class="shop-val">
+              <strong>Jedes Laptop-Board</strong>
+              <span>Maße frei wählbar oder Vorlage</span>
+            </div>
+            <div class="shop-val">
+              <strong>Jedes Laptop-Board</strong>
+              <span>Exakt auf dein Mainboard gelasert</span>
+            </div>
+          </div>
+
+          <div class="shop-row">
+            <div class="shop-label">Erweiterungen</div>
+            <div class="shop-val">
+              <strong>Alle Module als .svg</strong>
+              <span>19" Rack · Battery-Pack · 2.5" Cages</span>
+            </div>
+            <div class="shop-val">
+              <strong>Optional mitbestellbar</strong>
+              <span>19" Rack · Battery-Pack · 2.5" Cages</span>
+            </div>
+          </div>
+
+          <div class="shop-row">
+            <div class="shop-label">System</div>
+            <div class="shop-val">
+              <strong>SecondHeartOS</strong>
+              <span>ISO-Download · Open Source</span>
+            </div>
+            <div class="shop-val">
+              <strong>SecondHeartOS</strong>
+              <span>Startklar auf USB-Stick inklusive</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <aside class="panel">
-    <div class="term-bar" aria-hidden="true">
-      <span class="term-lights">
-        <i class="tl-r"></i>
-        <i class="tl-y"></i>
-        <i class="tl-g"></i>
-      </span>
+  <footer class="foot" id="kontakt">
+    <div class="wrap">
+      <blockquote class="foot-quote">
+        „Gute Technik endet nicht mit einem defekten Display — sie beginnt ein <em>zweites Leben.</em>“
+      </blockquote>
+
+      <div class="foot-grid">
+        <div class="foot-about">
+          <p class="foot-label">Über uns</p>
+          <p class="foot-copy">
+            SecondHeart macht aus ausgemusterten Laptops langlebige, leise Homeserver aus Aluminium und Naturkork — für echte Datenhoheit und weniger Elektroschrott.
+          </p>
+          <a href="mailto:hello@secondheart.tech" class="foot-mail">hello@secondheart.tech</a>
+        </div>
+
+        <nav class="foot-col" aria-label="Bereiche">
+          <p class="foot-label">Bereiche</p>
+          <ul class="foot-list">
+            <li><a href="#top">Start</a></li>
+            <li><a href="#story">Konzept</a></li>
+            <li><a href="#vorteile">Vorteile</a></li>
+            <li><a href="#kaufen">Varianten</a></li>
+            <li><a href="configurator.html">Konfigurator</a></li>
+          </ul>
+        </nav>
+
+        <div class="foot-col">
+          <p class="foot-label">Kontakt &amp; Social</p>
+          <ul class="foot-list">
+            <li>
+              <a href="https://www.instagram.com/secondheartservers" target="_blank" rel="noopener noreferrer" class="foot-social">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="19" height="19" rx="5"/>
+                  <circle cx="12" cy="12" r="4.2"/>
+                  <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/>
+                </svg>
+                <span>@secondheartservers</span>
+              </a>
+            </li>
+            <li><a href="mailto:hello@secondheart.tech">Kontakt aufnehmen</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="foot-bottom">
+        <span>© 2026 SecondHeart</span>
+        <div class="foot-legal">
+          <button type="button" class="foot-legal-btn" onclick="document.getElementById('dlgImpressum').showModal()">Impressum</button>
+          <button type="button" class="foot-legal-btn" onclick="document.getElementById('dlgDatenschutz').showModal()">Datenschutz</button>
+        </div>
+      </div>
     </div>
+  </footer>
 
-    <div class="step-head">
-      <span class="step-no" id="stepNo">01</span>
-      <h1 class="step-title" id="stepTitle">Mainboard</h1>
-      <nav class="dots" id="dots" aria-label="Schritte"></nav>
+  <dialog class="legal-dlg" id="dlgImpressum" aria-labelledby="dlgImpressumTitle">
+    <div class="legal-dlg-head">
+      <h2 id="dlgImpressumTitle">Impressum</h2>
+      <button type="button" class="legal-dlg-close" onclick="this.closest('dialog').close()" aria-label="Schließen">✕</button>
     </div>
+    <p>SecondHeart · Angaben gemäß § 5 DDG</p>
+    <p>Kontakt: <a href="mailto:hello@secondheart.tech">hello@secondheart.tech</a></p>
+    <p>Platzhalter für vollständige Anschrift und vertretungsberechtigte Person.</p>
+  </dialog>
 
-    <!-- 01 Mainboard -->
-    <section class="step" data-title="Mainboard">
-      <div class="preset-dropdown" id="presetDropdown">
-        <button type="button" class="preset-btn" id="presetBtn" aria-haspopup="listbox" aria-expanded="false">
-          <span class="preset-btn-text" id="presetBtnText">Laptop-Vorlage wählen…</span>
-          <svg class="preset-btn-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <div class="preset-menu" id="presetMenu" role="listbox" hidden></div>
-      </div>
+  <dialog class="legal-dlg" id="dlgDatenschutz" aria-labelledby="dlgDatenschutzTitle">
+    <div class="legal-dlg-head">
+      <h2 id="dlgDatenschutzTitle">Datenschutz</h2>
+      <button type="button" class="legal-dlg-close" onclick="this.closest('dialog').close()" aria-label="Schließen">✕</button>
+    </div>
+    <p>Diese Website verwendet kein Tracking, keine Werbe-Cookies und keine Analyse-Dienste Dritter.</p>
+    <p>Bei Fragen zum Datenschutz erreichst du uns unter <a href="mailto:hello@secondheart.tech">hello@secondheart.tech</a>.</p>
+  </dialog>
 
-      <p class="hint">Maße deines Laptop-Mainboards</p>
-      <div class="field">
-        <label for="L">Länge</label>
-        <div class="num"><input type="number" id="L" data-k="L" min="100" max="400" inputmode="numeric"><span>mm</span></div>
-        <input type="range" data-k="L" min="100" max="400" step="1" aria-label="Länge">
-      </div>
-      <div class="field">
-        <label for="B">Breite</label>
-        <div class="num"><input type="number" id="B" data-k="B" min="80" max="300" inputmode="numeric"><span>mm</span></div>
-        <input type="range" data-k="B" min="80" max="300" step="1" aria-label="Breite">
-      </div>
-      <div class="field">
-        <label for="Hc">Bauhöhe</label>
-        <div class="num"><input type="number" id="Hc" data-k="Hc" min="8" max="60" inputmode="numeric"><span>mm</span></div>
-        <input type="range" data-k="Hc" min="8" max="60" step="1" aria-label="Bauhöhe">
-      </div>
-    </section>
-
-    <!-- 02 IO -->
-    <section class="step" data-title="Anschlüsse" hidden>
-      <p class="hint">Ausbrech-Raster <span class="muted">· Mehrfachwahl</span></p>
-      <div class="chips io-grid" id="ioSides">
-        <button class="chip" data-side="front">Vorne</button>
-        <button class="chip" data-side="back">Hinten</button>
-        <button class="chip" data-side="left">Links</button>
-        <button class="chip" data-side="right">Rechts</button>
-      </div>
-      <p class="hint">Plättchen-Größe</p>
-      <div class="seg" id="tileSeg">
-        <button data-v="6">6 mm</button>
-        <button data-v="8" class="on">8 mm</button>
-        <button data-v="10">10 mm</button>
-      </div>
-    </section>
-
-    <!-- 03 Power-Button -->
-    <section class="step" data-title="Startknopf" hidden>
-      <div id="pwrOpts">
-        <p class="hint">Position Oberseite <span class="muted">· Ziehen oder 3D</span></p>
-        <div class="pwr-pad-wrap">
-          <div class="pwr-pad" id="pwrPad" role="slider" tabindex="0" aria-label="Power-Button Position auf der Oberseite">
-            <span class="pwr-edge pwr-edge-top">HINTEN</span>
-            <span class="pwr-edge pwr-edge-bottom">VORNE</span>
-            <span class="pwr-edge pwr-edge-left">L</span>
-            <span class="pwr-edge pwr-edge-right">R</span>
-            <div class="pwr-pad-vents" id="pwrPadVents"></div>
-            <div class="pwr-cross-x" id="pwrCrossX"></div>
-            <div class="pwr-cross-y" id="pwrCrossY"></div>
-            <div class="pwr-handle" id="pwrHandle" title="Ziehen zum Positionieren">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M7.05 6.05a8 8 0 1 0 9.9 0"/></svg>
-            </div>
-            <span class="pwr-coord-badge" id="pwrCoordBadge">X 214 · Y 22 mm</span>
-          </div>
-        </div>
-
-        <div class="pwr-fields">
-          <div class="field pwr-field">
-            <label for="pwrX">Links → Rechts</label>
-            <div class="num"><input type="number" id="pwrX" data-pwr="pwrX" min="10" max="230" inputmode="numeric"><span>mm</span></div>
-            <input type="range" data-pwr="pwrX" min="10" max="230" step="1" aria-label="Power-Button Position X">
-          </div>
-          <div class="field pwr-field">
-            <label for="pwrY">Hinten → Vorne</label>
-            <div class="num"><input type="number" id="pwrY" data-pwr="pwrY" min="10" max="150" inputmode="numeric"><span>mm</span></div>
-            <input type="range" data-pwr="pwrY" min="10" max="150" step="1" aria-label="Power-Button Position Y">
-          </div>
-        </div>
-      </div>
-
-      <div id="pwrNoneMsg" class="pwr-none-msg" hidden>
-        <span>Kein Startknopf aktiv. Wähle unten eine Größe, um ihn zu aktivieren.</span>
-      </div>
-
-      <p class="hint">Knopfgröße <span class="muted" id="pwrHint">· Ø 12 mm</span></p>
-      <div class="seg" id="pwrSeg">
-        <button data-v="10">10 mm</button>
-        <button data-v="12" class="on">12 mm</button>
-        <button data-v="16">16 mm</button>
-        <button data-v="none">Keiner</button>
-      </div>
-    </section>
-
-    <!-- 04 Finish -->
-    <section class="step" data-title="Oberfläche" hidden>
-      <p class="hint">Farbe <span class="muted" id="finishName"></span></p>
-      <div class="swatches" id="swatches"></div>
-      <p class="hint">Lüftung</p>
-      <div class="seg" id="ventSeg">
-        <button data-v="dots">Punkte</button>
-        <button data-v="slots">Schlitze</button>
-        <button data-v="none">Keine</button>
-      </div>
-    </section>
-
-    <!-- 05 Engrave -->
-    <section class="step" data-title="Gravur" hidden>
-      <p class="hint">Motiv</p>
-      <div class="seg" id="engrModeSeg">
-        <button data-v="logo" class="on">Logo</button>
-        <button data-v="text">Text</button>
-        <button data-v="none">Keine</button>
-      </div>
-      <div id="engrTextWrap" hidden>
-        <p class="hint">Text</p>
-        <input class="text-in" id="engrText" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Leer = keine Gravur">
-        <p class="hint">Schrift</p>
-        <div class="seg" id="fontSeg">
-          <button data-v="pixel" class="f-dot on">Geist Pixel</button>
-          <button data-v="mono" class="f-mono">Geist Mono</button>
-        </div>
-      </div>
-      <div id="engrOpts">
-        <p class="hint">Position</p>
-        <div class="seg" id="engrSeg">
-          <button data-v="top">Oben</button>
-          <button data-v="front">Vorne</button>
-          <button data-v="side">Seite</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 06 Addons -->
-    <section class="step" data-title="Erweiterungen" hidden>
-      <p class="hint">Zusatzmodule <span class="muted">· je 1× Metallplatte</span></p>
-      <div class="addon-list" id="addonList">
-        <button type="button" class="addon-card" data-addon="rack" aria-pressed="false">
-          <div class="addon-head">
-            <span class="addon-name">Rack-Mount (19")</span>
-            <span class="addon-tag">1× Alu</span>
-          </div>
-          <p class="addon-desc">2× L-Winkel mit EIA-Langlöchern, seitlich am Gehäuse verschraubt</p>
-        </button>
-        <button type="button" class="addon-card" data-addon="battery" aria-pressed="false">
-          <div class="addon-head">
-            <span class="addon-name">Battery-Pack Einschub</span>
-            <span class="addon-tag">Unterbau</span>
-          </div>
-          <p class="addon-desc">Offenes Unterbau-Case mit einschiebbarem Akku- / Powerbank-Tray</p>
-        </button>
-        <div class="addon-card addon-counter" id="driveCard">
-          <div class="addon-head">
-            <span class="addon-name">2× 2.5" SSD/HDD-Cage</span>
-            <span class="addon-tag" id="driveMaxTag">Max. 3</span>
-          </div>
-          <p class="addon-desc">Einschiebbare Dual-Drive-Käfige im offenen Unterbau-Case</p>
-          <div class="addon-stepper">
-            <button type="button" class="step-btn" id="driveDec" aria-label="Weniger HDD-Cages">−</button>
-            <span class="step-val" id="driveCountVal">0</span>
-            <button type="button" class="step-btn" id="driveInc" aria-label="Mehr HDD-Cages">+</button>
-            <span class="step-info" id="driveInfo">0× 2.5" Slots</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 07 Summary -->
-    <section class="step" data-title="Übersicht" hidden>
-      <dl class="specs" id="specs"></dl>
-      <div class="export-actions">
-        <button class="btn ghost" id="glbBtn">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 4.5v5.5M12 3L4 7.5v9L12 21l2.5-1.4M12 12l8-4.5M12 12v9M12 12L4 7.5"/><path d="M18 14v6m0 0l-2.5-2.5M18 20l2.5-2.5"/></svg>
-          3D-Modell Blender (Geriggt) .glb
-        </button>
-        <button class="btn ghost" id="svgBtn">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          Schnittmuster .svg
-        </button>
-      </div>
-    </section>
-
-    <footer class="nav">
-      <button class="btn square" id="prevBtn" aria-label="Zurück">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>
-      </button>
-      <button class="btn primary" id="nextBtn"><span id="nextLbl">Weiter</span></button>
-    </footer>
-  </aside>
-
-  <script type="module" src="app.js?v=33"></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+  <script type="module" src="landing-scene.js?v=39"></script>
 </body>
 </html>

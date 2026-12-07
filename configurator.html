@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2ndHeart — Configurator</title>
+  <meta name="theme-color" content="#0c0c0c">
+  <meta name="description" content="2ndHeart — Laptop-Mainboard Gehäuse-Konfigurator für Upcycling-Projekte">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="2ndHeart">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+  <link rel="stylesheet" href="style.css?v=34">
+</head>
+<body>
+  <main id="view">
+    <canvas id="c" aria-label="3D-Vorschau des Gehäuses"></canvas>
+
+    <header class="brand">
+      <a href="./" class="brand-link" title="Zurück zur Startseite" aria-label="SecondHeart Startseite">
+        <img src="icons/logo.png" alt="2ndHeart" class="brand-logo">
+      </a>
+    </header>
+
+    <div class="readout" id="readout" aria-live="polite">000 × 000 × 00</div>
+
+    <div class="tools">
+      <button id="installBtn" class="icon-btn" title="App installieren" aria-label="App installieren" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      </button>
+      <button id="boardBtn" class="icon-btn is-on" aria-pressed="true" title="Mainboard ein/aus">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1.5"/><rect x="7" y="9" width="5" height="5"/><path d="M15 9h3M15 12h3M15 15h3M3 9H1M3 15H1"/></svg>
+      </button>
+      <button id="resetBtn" class="icon-btn" title="Ansicht zurücksetzen">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+      </button>
+    </div>
+
+    <div class="fold">
+      <button id="playBtn" class="play" aria-label="Falten abspielen">
+        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+      </button>
+      <span class="fold-lbl">FLAT</span>
+      <input id="fold" type="range" min="0" max="1000" value="1000" aria-label="Faltung">
+      <span class="fold-lbl">CASE</span>
+      <output id="foldOut" class="fold-out">100</output>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+
+  <aside class="panel">
+    <div class="term-bar" aria-hidden="true">
+      <span class="term-lights">
+        <i class="tl-r"></i>
+        <i class="tl-y"></i>
+        <i class="tl-g"></i>
+      </span>
+    </div>
+
+    <div class="step-head">
+      <span class="step-no" id="stepNo">01</span>
+      <h1 class="step-title" id="stepTitle">Mainboard</h1>
+      <nav class="dots" id="dots" aria-label="Schritte"></nav>
+    </div>
+
+    <!-- 01 Mainboard -->
+    <section class="step" data-title="Mainboard">
+      <div class="preset-dropdown" id="presetDropdown">
+        <button type="button" class="preset-btn" id="presetBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="preset-btn-text" id="presetBtnText">Laptop-Vorlage wählen…</span>
+          <svg class="preset-btn-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="preset-menu" id="presetMenu" role="listbox" hidden></div>
+      </div>
+
+      <p class="hint">Maße deines Laptop-Mainboards</p>
+      <div class="field">
+        <label for="L">Länge</label>
+        <div class="num"><input type="number" id="L" data-k="L" min="100" max="400" inputmode="numeric"><span>mm</span></div>
+        <input type="range" data-k="L" min="100" max="400" step="1" aria-label="Länge">
+      </div>
+      <div class="field">
+        <label for="B">Breite</label>
+        <div class="num"><input type="number" id="B" data-k="B" min="80" max="300" inputmode="numeric"><span>mm</span></div>
+        <input type="range" data-k="B" min="80" max="300" step="1" aria-label="Breite">
+      </div>
+      <div class="field">
+        <label for="Hc">Bauhöhe</label>
+        <div class="num"><input type="number" id="Hc" data-k="Hc" min="8" max="60" inputmode="numeric"><span>mm</span></div>
+        <input type="range" data-k="Hc" min="8" max="60" step="1" aria-label="Bauhöhe">
+      </div>
+    </section>
+
+    <!-- 02 IO -->
+    <section class="step" data-title="Anschlüsse" hidden>
+      <p class="hint">Ausbrech-Raster <span class="muted">· Mehrfachwahl</span></p>
+      <div class="chips io-grid" id="ioSides">
+        <button class="chip" data-side="front">Vorne</button>
+        <button class="chip" data-side="back">Hinten</button>
+        <button class="chip" data-side="left">Links</button>
+        <button class="chip" data-side="right">Rechts</button>
+      </div>
+      <p class="hint">Plättchen-Größe</p>
+      <div class="seg" id="tileSeg">
+        <button data-v="6">6 mm</button>
+        <button data-v="8" class="on">8 mm</button>
+        <button data-v="10">10 mm</button>
+      </div>
+    </section>
+
+    <!-- 03 Power-Button -->
+    <section class="step" data-title="Startknopf" hidden>
+      <div id="pwrOpts">
+        <p class="hint">Position Oberseite <span class="muted">· Ziehen oder 3D</span></p>
+        <div class="pwr-pad-wrap">
+          <div class="pwr-pad" id="pwrPad" role="slider" tabindex="0" aria-label="Power-Button Position auf der Oberseite">
+            <span class="pwr-edge pwr-edge-top">HINTEN</span>
+            <span class="pwr-edge pwr-edge-bottom">VORNE</span>
+            <span class="pwr-edge pwr-edge-left">L</span>
+            <span class="pwr-edge pwr-edge-right">R</span>
+            <div class="pwr-pad-vents" id="pwrPadVents"></div>
+            <div class="pwr-cross-x" id="pwrCrossX"></div>
+            <div class="pwr-cross-y" id="pwrCrossY"></div>
+            <div class="pwr-handle" id="pwrHandle" title="Ziehen zum Positionieren">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M7.05 6.05a8 8 0 1 0 9.9 0"/></svg>
+            </div>
+            <span class="pwr-coord-badge" id="pwrCoordBadge">X 214 · Y 22 mm</span>
+          </div>
+        </div>
+
+        <div class="pwr-fields">
+          <div class="field pwr-field">
+            <label for="pwrX">Links → Rechts</label>
+            <div class="num"><input type="number" id="pwrX" data-pwr="pwrX" min="10" max="230" inputmode="numeric"><span>mm</span></div>
+            <input type="range" data-pwr="pwrX" min="10" max="230" step="1" aria-label="Power-Button Position X">
+          </div>
+          <div class="field pwr-field">
+            <label for="pwrY">Hinten → Vorne</label>
+            <div class="num"><input type="number" id="pwrY" data-pwr="pwrY" min="10" max="150" inputmode="numeric"><span>mm</span></div>
+            <input type="range" data-pwr="pwrY" min="10" max="150" step="1" aria-label="Power-Button Position Y">
+          </div>
+        </div>
+      </div>
+
+      <div id="pwrNoneMsg" class="pwr-none-msg" hidden>
+        <span>Kein Startknopf aktiv. Wähle unten eine Größe, um ihn zu aktivieren.</span>
+      </div>
+
+      <p class="hint">Knopfgröße <span class="muted" id="pwrHint">· Ø 12 mm</span></p>
+      <div class="seg" id="pwrSeg">
+        <button data-v="10">10 mm</button>
+        <button data-v="12" class="on">12 mm</button>
+        <button data-v="16">16 mm</button>
+        <button data-v="none">Keiner</button>
+      </div>
+    </section>
+
+    <!-- 04 Finish -->
+    <section class="step" data-title="Oberfläche" hidden>
+      <p class="hint">Farbe <span class="muted" id="finishName"></span></p>
+      <div class="swatches" id="swatches"></div>
+      <p class="hint">Lüftung</p>
+      <div class="seg" id="ventSeg">
+        <button data-v="dots">Punkte</button>
+        <button data-v="slots">Schlitze</button>
+        <button data-v="none">Keine</button>
+      </div>
+    </section>
+
+    <!-- 05 Engrave -->
+    <section class="step" data-title="Gravur" hidden>
+      <p class="hint">Motiv</p>
+      <div class="seg" id="engrModeSeg">
+        <button data-v="logo" class="on">Logo</button>
+        <button data-v="text">Text</button>
+        <button data-v="none">Keine</button>
+      </div>
+      <div id="engrTextWrap" hidden>
+        <p class="hint">Text</p>
+        <input class="text-in" id="engrText" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Leer = keine Gravur">
+        <p class="hint">Schrift</p>
+        <div class="seg" id="fontSeg">
+          <button data-v="pixel" class="f-dot on">Geist Pixel</button>
+          <button data-v="mono" class="f-mono">Geist Mono</button>
+        </div>
+      </div>
+      <div id="engrOpts">
+        <p class="hint">Position</p>
+        <div class="seg" id="engrSeg">
+          <button data-v="top">Oben</button>
+          <button data-v="front">Vorne</button>
+          <button data-v="side">Seite</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 Addons -->
+    <section class="step" data-title="Erweiterungen" hidden>
+      <p class="hint">Zusatzmodule <span class="muted">· je 1× Metallplatte</span></p>
+      <div class="addon-list" id="addonList">
+        <button type="button" class="addon-card" data-addon="rack" aria-pressed="false">
+          <div class="addon-head">
+            <span class="addon-name">Rack-Mount (19")</span>
+            <span class="addon-tag">1× Alu</span>
+          </div>
+          <p class="addon-desc">2× L-Winkel mit EIA-Langlöchern, seitlich am Gehäuse verschraubt</p>
+        </button>
+        <button type="button" class="addon-card" data-addon="battery" aria-pressed="false">
+          <div class="addon-head">
+            <span class="addon-name">Battery-Pack Einschub</span>
+            <span class="addon-tag">Unterbau</span>
+          </div>
+          <p class="addon-desc">Offenes Unterbau-Case mit einschiebbarem Akku- / Powerbank-Tray</p>
+        </button>
+        <div class="addon-card addon-counter" id="driveCard">
+          <div class="addon-head">
+            <span class="addon-name">2× 2.5" SSD/HDD-Cage</span>
+            <span class="addon-tag" id="driveMaxTag">Max. 3</span>
+          </div>
+          <p class="addon-desc">Einschiebbare Dual-Drive-Käfige im offenen Unterbau-Case</p>
+          <div class="addon-stepper">
+            <button type="button" class="step-btn" id="driveDec" aria-label="Weniger HDD-Cages">−</button>
+            <span class="step-val" id="driveCountVal">0</span>
+            <button type="button" class="step-btn" id="driveInc" aria-label="Mehr HDD-Cages">+</button>
+            <span class="step-info" id="driveInfo">0× 2.5" Slots</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 Summary -->
+    <section class="step" data-title="Übersicht" hidden>
+      <dl class="specs" id="specs"></dl>
+      <div class="export-actions">
+        <button class="btn ghost" id="glbBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 4.5v5.5M12 3L4 7.5v9L12 21l2.5-1.4M12 12l8-4.5M12 12v9M12 12L4 7.5"/><path d="M18 14v6m0 0l-2.5-2.5M18 20l2.5-2.5"/></svg>
+          3D-Modell Blender (Geriggt) .glb
+        </button>
+        <button class="btn ghost" id="svgBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Schnittmuster .svg
+        </button>
+      </div>
+    </section>
+
+    <footer class="nav">
+      <button class="btn square" id="prevBtn" aria-label="Zurück">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button class="btn primary" id="nextBtn"><span id="nextLbl">Weiter</span></button>
+    </footer>
+  </aside>
+
+  <script type="module" src="app.js?v=34"></script>
+</body>
+</html>

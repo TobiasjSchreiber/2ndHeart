@@ -66,8 +66,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--red); outli
 .brand {
   position: absolute; top: 22px; left: 24px;
   display: flex; align-items: center;
-  pointer-events: none;
+  z-index: 4;
 }
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  opacity: .92;
+  transition: opacity .2s;
+}
+.brand-link:hover { opacity: 1; }
 .brand-logo {
   display: block;
   height: 28px;

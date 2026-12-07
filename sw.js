@@ -1,9 +1,12 @@
 /* Service Worker for 2ndHeart PWA */
-const CACHE_NAME = 'secondheart-v33';
+const CACHE_NAME = 'secondheart-v59';
 
 const STATIC_ASSETS = [
   './',
   'index.html',
+  'landing.css',
+  'landing-scene.js',
+  'configurator.html',
   'style.css',
   'app.js',
   'manifest.webmanifest',
@@ -13,14 +16,26 @@ const STATIC_ASSETS = [
   'vendor/three/addons/controls/OrbitControls.js',
   'vendor/three/addons/environments/RoomEnvironment.js',
   'vendor/three/addons/exporters/GLTFExporter.js',
+  'vendor/lenis/lenis.mjs',
   'icons/logo.png',
+  'icons/logo-dark.png',
   'icons/product-logo.png',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-192.png',
   'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/apple-touch-icon.png',
+  'icons/apps/nextcloud.svg',
+  'icons/apps/immich.svg',
+  'icons/apps/jellyfin.svg',
+  'icons/apps/home-assistant.svg',
+  'icons/apps/pi-hole.svg',
+  'icons/apps/vaultwarden.svg',
+  'media/vorteil-datenschutz.webp',
+  'media/vorteil-basteln.webp',
+  'media/vorteil-hardware.webp',
+  'media/vorteil-recycling.webp'
 ];
 
 // External assets that can be safely cached on first load / prefetch

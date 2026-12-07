@@ -1,8 +1,8 @@
 {
   "id": "secondheart-configurator",
-  "name": "2ndHeart — Configurator",
-  "short_name": "2ndHeart",
-  "description": "Laptop-Mainboard Gehäuse-Konfigurator für Upcycling-Projekte",
+  "name": "SecondHeart",
+  "short_name": "SecondHeart",
+  "description": "Alter Laptop. Neuer Server. Maßgeschneidertes Blech- und Korkgehäuse plus SecondHeartOS.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
