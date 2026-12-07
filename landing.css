@@ -300,41 +300,32 @@ em {
   background: var(--bg);
 }
 
+.hero-poster,
 .hero-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
   filter: saturate(0.82) contrast(1.04);
   transform: scale(calc(1 + var(--hero-p) * 0.04));
   will-change: transform;
+}
+
+.hero-poster {
+  opacity: 0.58;
+}
+
+.hero-video {
+  opacity: 0;
 }
 
 .hero-video.is-ready {
   opacity: 0.58;
 }
 
-.hero-placeholder {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 60% 50% at 50% 42%, rgba(255, 255, 255, 0.04), transparent 70%);
-}
-
-.hero-video.is-ready + .hero-placeholder {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ph-dots {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
-  background-size: 20px 20px;
-  mask-image: radial-gradient(ellipse 46% 42% at 50% 42%, #000 0%, transparent 74%);
-  -webkit-mask-image: radial-gradient(ellipse 46% 42% at 50% 42%, #000 0%, transparent 74%);
-  opacity: 0.55;
+.hero-video.is-ready + .hero-poster {
+  visibility: hidden;
 }
 
 .hero-media::after {
@@ -632,6 +623,8 @@ em {
   background: #f6f6f5;
   color: #0b0b0c;
   padding: clamp(88px, 13svh, 156px) 0 clamp(96px, 14svh, 168px);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
 }
 
 .pillars-grid {
@@ -726,6 +719,8 @@ em {
 .os-showcase {
   background: #161618;
   padding: clamp(88px, 13svh, 152px) 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
 }
 
 .os-grid {
@@ -778,6 +773,8 @@ em {
 .shop {
   background: var(--bg);
   padding: clamp(56px, 9svh, 112px) 0 clamp(80px, 12svh, 136px);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 820px;
 }
 
 .shop-cards {

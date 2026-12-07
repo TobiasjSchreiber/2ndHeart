@@ -105,13 +105,19 @@ if ('IntersectionObserver' in window && !prefersReducedMotion.matches) {
   revealEls.forEach((el) => el.classList.add('is-in'));
 }
 
-/* ───────── Three.js renderer & studio scene ───────── */
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+/* ───────── Three.js renderer & studio scene (on-demand, full resolution) ───────── */
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: true,
+  powerPreference: 'default',
+});
 renderer.debug.checkShaderErrors = false;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -124,7 +130,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x50545a, 0.78));
 const sun = new THREE.DirectionalLight(0xffffff, 1.65);
 sun.position.set(-260, 620, 320);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.radius = 6;
 sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -520, right: 520, top: 520, bottom: -520, near: 10, far: 2000 });
@@ -1240,7 +1246,11 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / Math.max(1, h);
   applyCameraFraming(sampleKeyframes(curProgress).ox);
+  needs3DRender = true;
 }
+
+let needs3DRender = true;
+let lastFoldRendered = -1;
 
 new ResizeObserver(resize).observe(canvas.parentElement || document.body);
 resize();
@@ -1249,22 +1259,41 @@ resize();
 if ('IntersectionObserver' in window && storyEl) {
   const storyObs = new IntersectionObserver((entries) => {
     isStoryVisible = entries[0].isIntersecting;
-  }, { rootMargin: '240px 0px' });
+    if (isStoryVisible) needs3DRender = true;
+  }, { rootMargin: '120px 0px' });
   storyObs.observe(storyEl);
 }
 
-/* ───────── Render loop ───────── */
+// Pause offscreen videos so the tablet hardware video decoder can sleep
+if ('IntersectionObserver' in window) {
+  const videos = [...document.querySelectorAll('video')];
+  if (videos.length) {
+    const vidObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const v = entry.target;
+        if (entry.isIntersecting) {
+          v.play().catch(() => {});
+        } else if (!v.paused) {
+          v.pause();
+        }
+      });
+    }, { rootMargin: '120px 0px' });
+    videos.forEach((v) => vidObs.observe(v));
+  }
+}
+
+/* ───────── Render loop (on-demand 3D + throttled 2D bitfield) ───────── */
 const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3();
 
-function renderFrame(elapsed) {
+function renderFrame() {
   const k = sampleKeyframes(curProgress);
-  applyFold(k.fold);
+  if (Math.abs(k.fold - lastFoldRendered) > 0.0005) {
+    applyFold(k.fold);
+    lastFoldRendered = k.fold;
+    renderer.shadowMap.needsUpdate = true;
+  }
   applyCameraFraming(k.ox);
-
-  // Subtle idle breathing orbit when motion is allowed
-  const idleAz = prefersReducedMotion.matches ? 0 : Math.sin(elapsed * 0.55) * 0.032;
-  const idleEl = prefersReducedMotion.matches ? 0 : Math.cos(elapsed * 0.42) * 0.014;
 
   // Responsive distance scaling so narrow viewports never clip
   const aspectScale = viewportW < 820
@@ -1272,8 +1301,8 @@ function renderFrame(elapsed) {
     : Math.max(1.0, 1.32 / Math.max(0.7, camera.aspect));
   const dist = k.dist * aspectScale;
 
-  const az = k.az + idleAz;
-  const el = k.el + idleEl;
+  const az = k.az;
+  const el = k.el;
 
   camTarget.set(k.tx, k.ty, k.tz);
   camera.position.set(
@@ -1283,14 +1312,8 @@ function renderFrame(elapsed) {
   );
   camera.lookAt(camTarget);
 
-  // Subtle red status pulse on cork power button in SecondHeartOS chapter
   const osActive = ease(curProgress, 0.78, 0.87);
-  if (osActive > 0.01) {
-    const pulse = prefersReducedMotion.matches ? 0.55 : 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(elapsed * 3.0));
-    osPulseMat.opacity = osActive * pulse;
-  } else {
-    osPulseMat.opacity = 0;
-  }
+  osPulseMat.opacity = osActive > 0.01 ? osActive * 0.65 : 0;
 
   try {
     renderer.render(scene, camera);
@@ -1303,17 +1326,24 @@ function loop(now = performance.now()) {
   lenis?.raf(now);
 
   const dt = Math.min(clock.getDelta(), 0.05);
-  const elapsed = clock.elapsedTime;
 
   if (prefersReducedMotion.matches) {
-    curProgress = targetProgress;
-  } else {
+    if (curProgress !== targetProgress) {
+      curProgress = targetProgress;
+      needs3DRender = true;
+    }
+  } else if (Math.abs(targetProgress - curProgress) > 0.0003) {
     const damp = 1 - Math.exp(-8.5 * dt);
     curProgress += (targetProgress - curProgress) * damp;
+    needs3DRender = true;
+  } else if (curProgress !== targetProgress) {
+    curProgress = targetProgress;
+    needs3DRender = true;
   }
 
-  if (isStoryVisible) {
-    renderFrame(elapsed);
+  if (isStoryVisible && needs3DRender && !document.hidden) {
+    needs3DRender = false;
+    renderFrame();
   }
   updateBitField(now);
   requestAnimationFrame(loop);
@@ -1430,8 +1460,10 @@ if (bitCanvas) {
   window.addEventListener('resize', resizeBitField, { passive: true });
 
   if (!prefersReducedMotion.matches) {
+    let lastBitDraw = 0;
     updateBitField = (now) => {
-      if (document.hidden) return;
+      if (document.hidden || now - lastBitDraw < 42) return;
+      lastBitDraw = now;
       const maxBits = Math.max(18, Math.round((cols * rows) * 0.16));
       if (now >= nextSpawn) {
         if (activeBits.size < maxBits) spawnBit(now, false);
@@ -1446,7 +1478,9 @@ if (bitCanvas) {
 // Initial state & boot
 readScroll();
 curProgress = targetProgress;
-renderFrame(0);
+renderer.shadowMap.needsUpdate = true;
+renderFrame();
+needs3DRender = false;
 loop();
 
 // Register Service Worker for offline PWA support

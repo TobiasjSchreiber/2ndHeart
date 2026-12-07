@@ -1,5 +1,5 @@
 /* Service Worker for 2ndHeart PWA */
-const CACHE_NAME = 'secondheart-v73';
+const CACHE_NAME = 'secondheart-v76';
 
 const STATIC_ASSETS = [
   './',
@@ -33,6 +33,8 @@ const STATIC_ASSETS = [
   'icons/apps/home-assistant.svg',
   'icons/apps/pi-hole.svg',
   'icons/apps/vaultwarden.svg',
+  'media/hero-poster.webp',
+  'media/os-poster.webp',
   'media/vorteil-datenschutz.webp',
   'media/vorteil-basteln.webp',
   'media/vorteil-hardware.webp',

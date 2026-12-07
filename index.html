@@ -17,8 +17,9 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="media/hero-poster.webp" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap">
-  <link rel="stylesheet" href="landing.css?v=70">
+  <link rel="stylesheet" href="landing.css?v=76">
 </head>
 <body>
 
@@ -42,12 +43,10 @@
     <!-- 01 // HERO -->
     <section class="hero" id="top">
       <div class="hero-media" aria-hidden="true">
-        <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="auto">
+        <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.webp">
           <source src="media/hero.mp4" type="video/mp4">
         </video>
-        <div class="hero-placeholder" id="heroPlaceholder">
-          <div class="ph-dots"></div>
-        </div>
+        <img class="hero-poster" src="media/hero-poster.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="sync">
       </div>
 
       <div class="hero-inner">
@@ -212,7 +211,7 @@
         </div>
 
         <div class="os-stage">
-          <video class="os-video" autoplay muted loop playsinline preload="metadata" aria-label="Vorschau von SecondHeartOS">
+          <video class="os-video" autoplay muted loop playsinline preload="metadata" poster="media/os-poster.webp" aria-label="Vorschau von SecondHeartOS">
             <source src="media/secondheart-os.mp4" type="video/mp4">
           </video>
         </div>
@@ -404,6 +403,6 @@
     <p>Bei Fragen zum Datenschutz erreichst du uns unter <a href="mailto:secondheartdesign@gmail.com">secondheartdesign@gmail.com</a>.</p>
   </dialog>
 
-  <script type="module" src="landing-scene.js?v=43"></script>
+  <script type="module" src="landing-scene.js?v=45"></script>
 </body>
 </html>

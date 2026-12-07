@@ -160,15 +160,21 @@ const S = {
   fold: 1, board: true, step: 0,
 };
 
-/* ───────── renderer / scene ───────── */
+/* ───────── renderer / scene (on-demand, full resolution) ───────── */
 const canvas = document.getElementById('c');
 const view = document.getElementById('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: true,
+  powerPreference: 'default',
+});
 renderer.debug.checkShaderErrors = false;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -186,11 +192,18 @@ controls.minDistance = 120;
 controls.maxDistance = 3000;
 controls.target.set(0, 20, 0);
 
+let renderNeeded = true;
+function requestRender(updateShadow = false) {
+  renderNeeded = true;
+  if (updateShadow) renderer.shadowMap.needsUpdate = true;
+}
+controls.addEventListener('change', () => requestRender(false));
+
 scene.add(new THREE.HemisphereLight(0xffffff, 0x50545a, 0.75));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.set(-260, 620, 320);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.radius = 6;
 sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -500, right: 500, top: 500, bottom: -500, near: 10, far: 2000 });
@@ -2345,8 +2358,8 @@ async function exportBlenderGLB() {
   toast('Exportiere geriggtes 3D-Modell (.glb)…');
   await new Promise(r => setTimeout(r, 20));
 
-  if (dirty) { build(); dirty = false; pwrDirty = false; }
-  else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; }
+  if (dirty) { build(); dirty = false; pwrDirty = false; requestRender(true); }
+  else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; requestRender(true); }
 
   const SCALE = 0.001; // mm → meters for Blender (1 Blender unit = 1 m)
   const FOOT_NAMES = ['FL', 'BL', 'FR', 'BR'];
@@ -3241,8 +3254,8 @@ $('#prevBtn').onclick = () => goStep(S.step - 1);
 $('#nextBtn').onclick = () => S.step === STEPS - 1 ? toast('2ndHeart ist noch ein Konzept — danke ♥') : goStep(S.step + 1);
 
 function renderSpecs() {
-  if (dirty) { build(); dirty = false; pwrDirty = false; }
-  else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; }
+  if (dirty) { build(); dirty = false; pwrDirty = false; requestRender(true); }
+  else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; requestRender(true); }
   const { W, D, H } = dims();
   const net = computeNet();
   const metalW = W + 2 * (H - T), metalH = 2 * D + 2 * (H - T) + LIP;
@@ -3348,6 +3361,7 @@ function setFold(t, animate = false) {
   foldOut.textContent = String(Math.round(t * 100)).padStart(3, '0');
   if (root) applyFold(t);
   fitDist = idealDist();
+  requestRender(true);
 }
 foldEl.addEventListener('input', () => { foldTarget = null; stopPlay(); setFold(foldEl.value / 1000); });
 function stopPlay() { playing = false; playBtn.innerHTML = ICON_PLAY; }
@@ -3379,6 +3393,7 @@ function resetView() {
   controls.target.set(tx, H * 0.4, 0);
   camera.position.copy(dir.multiplyScalar(idealDist())).add(controls.target);
   fitDist = null;
+  requestRender(false);
 }
 $('#resetBtn').onclick = resetView;
 controls.addEventListener('start', () => { fitDist = null; });
@@ -3389,14 +3404,15 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  requestRender(false);
 }
 new ResizeObserver(resize).observe(view);
 
 const clock = new THREE.Clock();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (dirty) { build(); dirty = false; pwrDirty = false; }
-  else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; }
+  if (dirty) { build(); dirty = false; pwrDirty = false; requestRender(true); }
+  else if (pwrDirty) { updatePowerButtonFast(); pwrDirty = false; requestRender(true); }
 
   let addonAnimating = false;
   let needsAddonCleanup = false;
@@ -3471,13 +3487,24 @@ function loop() {
     controls.target.y = THREE.MathUtils.lerp(controls.target.y, H * 0.4, 0.12);
     camera.position.copy(controls.target).add(off.setLength(nl));
     if (Math.abs(nl - fitDist) < 0.8 && Math.abs(controls.target.x - tx) < 0.8) fitDist = null;
+    requestRender(false);
   }
 
-  controls.update();
-  try {
-    renderer.render(scene, camera);
-  } catch (err) {
-    // protect render loop from transient context restores
+  if (addonAnimating || needsAddonCleanup || foldTarget !== null) {
+    requestRender(true);
+  }
+
+  if (controls.update()) {
+    requestRender(false);
+  }
+
+  if (renderNeeded && !document.hidden) {
+    renderNeeded = false;
+    try {
+      renderer.render(scene, camera);
+    } catch (err) {
+      // protect render loop from transient context restores
+    }
   }
   requestAnimationFrame(loop);
 }

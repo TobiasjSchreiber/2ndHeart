@@ -107,8 +107,10 @@ if (bitCanvas) {
   window.addEventListener('resize', resizeBitField, { passive: true });
 
   if (!prefersReducedMotion.matches) {
+    let lastDraw = 0;
     function tick(now) {
-      if (!document.hidden) {
+      if (!document.hidden && now - lastDraw >= 42) {
+        lastDraw = now;
         const maxBits = Math.max(18, Math.round((cols * rows) * 0.16));
         if (now >= nextSpawn) {
           if (activeBits.size < maxBits) spawnBit(now, false);
