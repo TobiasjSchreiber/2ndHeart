@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 import Lenis from './vendor/lenis/lenis.mjs';
-import { createBitField } from './bitfield.js?v=8';
+import { createBitField } from './bitfield.js?v=9';
 
 /* ════════════════════════════════════════════════════════════════
    SECONDHEART LANDING — Scroll-Driven 3D Case Showcase

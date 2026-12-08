@@ -418,7 +418,7 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
     }
 
     const now = performance.now();
-    const targetInitial = Math.max(14, Math.round((cols * rows) * 0.14));
+    const targetInitial = Math.max(7, Math.round((cols * rows) * 0.07));
     let tries = 0;
     while (activeBits.size < targetInitial && tries < targetInitial * 4) {
       spawnBit(now, true);
@@ -454,11 +454,10 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
     if (!scrolling && now - lastDraw < 42) return;
     lastDraw = now;
 
-    const maxBits = Math.max(18, Math.round((cols * rows) * 0.16));
+    const maxBits = Math.max(9, Math.round((cols * rows) * 0.085));
     if (now >= nextSpawn) {
       if (activeBits.size < maxBits) spawnBit(now, false);
-      if (activeBits.size < maxBits - 4) spawnBit(now, false);
-      nextSpawn = now + 180 + Math.random() * 240;
+      nextSpawn = now + 380 + Math.random() * 440;
     }
 
     const steadyGuides = countSteadyVisibleGuides(now);
