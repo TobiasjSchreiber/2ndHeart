@@ -3529,6 +3529,63 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+/* ───────── Fullscreen toggle & parent overlay bridge ───────── */
+{
+  const fsBtn = $('#fsBtn');
+  const isEmbedded = window.self !== window.top;
+  const rootEl = document.documentElement;
+  const canFs = isEmbedded || !!(rootEl.requestFullscreen || rootEl.webkitRequestFullscreen);
+
+  const applyFsUi = (active) => {
+    if (!fsBtn) return;
+    fsBtn.classList.toggle('is-active', active);
+    fsBtn.textContent = active ? 'X VOLLBILD' : 'VOLLBILD';
+    fsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    fsBtn.setAttribute('aria-label', active ? 'Vollbild beenden' : 'Vollbild aktivieren');
+    fsBtn.title = active ? 'Vollbild beenden' : 'Vollbild';
+  };
+
+  if (fsBtn) {
+    if (!canFs) {
+      fsBtn.hidden = true;
+    } else if (isEmbedded) {
+      applyFsUi(true);
+      fsBtn.addEventListener('click', () => {
+        window.parent.postMessage({ type: 'sh-toggle-fullscreen' }, window.location.origin);
+      });
+      window.addEventListener('message', (e) => {
+        if (e.origin === window.location.origin && e.data?.type === 'sh-fs-state') {
+          applyFsUi(!!e.data.active);
+        }
+      });
+    } else {
+      const sync = () => applyFsUi(!!(document.fullscreenElement || document.webkitFullscreenElement));
+      fsBtn.addEventListener('click', () => {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+        } else {
+          (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen)?.call(rootEl)?.catch?.(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', sync);
+      document.addEventListener('webkitfullscreenchange', sync);
+      sync();
+    }
+  }
+
+  if (isEmbedded) {
+    document.addEventListener('click', (e) => {
+      const link = e.target?.closest?.('a[href^="./"]');
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      const href = link.getAttribute('href') || './';
+      const hashIdx = href.indexOf('#');
+      const hash = hashIdx >= 0 ? href.slice(hashIdx) : '';
+      window.parent.postMessage({ type: 'sh-close-configurator', hash }, window.location.origin);
+    });
+  }
+}
+
 // fold slider + play
 const foldEl = $('#fold'), foldOut = $('#foldOut'), playBtn = $('#playBtn');
 let foldTarget = null, playing = false;

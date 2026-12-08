@@ -1440,6 +1440,107 @@ renderFrame();
 needs3DRender = false;
 loop();
 
+// Fullscreen toggle button (bottom-right) + seamless fullscreen configurator overlay
+const fsBtn = document.getElementById('fsBtn');
+const rootEl = document.documentElement;
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let cfgFrame = null;
+
+function toggleFullscreen() {
+  if (isFullscreen()) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    exit?.call(document)?.catch?.(() => {});
+  } else {
+    const enter = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+    enter?.call(rootEl)?.catch?.(() => {});
+  }
+}
+
+function openConfiguratorOverlay() {
+  if (cfgFrame) return;
+  cfgFrame = document.createElement('iframe');
+  cfgFrame.className = 'fs-cfg-frame';
+  cfgFrame.src = 'configurator.html';
+  cfgFrame.title = 'SecondHeart Konfigurator';
+  cfgFrame.setAttribute('allow', 'fullscreen');
+  cfgFrame.addEventListener('load', () => {
+    cfgFrame?.contentWindow?.postMessage(
+      { type: 'sh-fs-state', active: isFullscreen() },
+      window.location.origin
+    );
+  });
+  document.body.appendChild(cfgFrame);
+  lenis?.stop();
+  if (fsBtn) fsBtn.hidden = true;
+  try {
+    history.pushState({ fsConfigurator: true }, '', window.location.href);
+  } catch {}
+}
+
+function closeConfiguratorOverlay(hash = '') {
+  if (!cfgFrame) return;
+  cfgFrame.remove();
+  cfgFrame = null;
+  lenis?.start();
+  if (fsBtn) fsBtn.hidden = false;
+  if (hash) {
+    const target = document.querySelector(hash);
+    if (target) {
+      if (lenis) lenis.scrollTo(target, { immediate: true });
+      else target.scrollIntoView({ behavior: 'auto' });
+    }
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const link = e.target?.closest?.('a[href="configurator.html"]');
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  if (!isFullscreen()) return;
+  e.preventDefault();
+  openConfiguratorOverlay();
+});
+
+window.addEventListener('message', (e) => {
+  if (e.origin !== window.location.origin || !e.data) return;
+  if (e.data.type === 'sh-close-configurator') {
+    if (history.state?.fsConfigurator) {
+      history.back();
+    }
+    closeConfiguratorOverlay(e.data.hash || '');
+  } else if (e.data.type === 'sh-toggle-fullscreen') {
+    toggleFullscreen();
+  }
+});
+
+window.addEventListener('popstate', () => {
+  if (cfgFrame) closeConfiguratorOverlay();
+});
+
+if (fsBtn) {
+  const canFs = !!(rootEl.requestFullscreen || rootEl.webkitRequestFullscreen);
+  if (!canFs) {
+    fsBtn.hidden = true;
+  } else {
+    const syncFsState = () => {
+      const active = isFullscreen();
+      fsBtn.classList.toggle('is-active', active);
+      fsBtn.textContent = active ? 'X VOLLBILD' : 'VOLLBILD';
+      fsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      fsBtn.setAttribute('aria-label', active ? 'Vollbild beenden' : 'Vollbild aktivieren');
+      fsBtn.title = active ? 'Vollbild beenden' : 'Vollbild';
+      cfgFrame?.contentWindow?.postMessage(
+        { type: 'sh-fs-state', active },
+        window.location.origin
+      );
+    };
+
+    fsBtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFsState);
+    document.addEventListener('webkitfullscreenchange', syncFsState);
+    syncFsState();
+  }
+}
+
 // Register Service Worker for offline PWA support
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
