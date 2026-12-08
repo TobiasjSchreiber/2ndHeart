@@ -1,5 +1,5 @@
 /* Service Worker for 2ndHeart PWA */
-const CACHE_NAME = 'secondheart-v97';
+const CACHE_NAME = 'secondheart-v141';
 
 const STATIC_ASSETS = [
   './',

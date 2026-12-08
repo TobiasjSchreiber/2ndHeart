@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SecondHeart — Alter Laptop. Neuer Server.</title>
-  <meta name="theme-color" content="#0b0b0c">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="SecondHeart macht aus deinem alten Laptop-Mainboard einen eigenen Homeserver — maßgeschneidertes Blech- und Korkgehäuse plus HeartOS.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="media/hero-poster.webp?v=2" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap">
-  <link rel="stylesheet" href="landing.css?v=85">
+  <link rel="stylesheet" href="landing.css?v=114">
 </head>
 <body>
 
@@ -52,14 +52,11 @@
 
       <div class="hero-inner">
         <h1 class="hero-title">
-          Alter Laptop. Neuer <em>Server.</em>
+          Alter Laptop. Neuer Server.
         </h1>
         <p class="hero-sub">
           Mainboard raus. Maßgeschneidertes Gehäuse rum. HeartOS drauf.
         </p>
-        <div class="hero-actions">
-          <a href="configurator.html" class="btn btn-primary">Gehäuse konfigurieren</a>
-        </div>
       </div>
     </section>
 
@@ -70,7 +67,6 @@
 
         <div class="story-hud">
           <div class="story-progress" aria-label="Kapitel">
-            <span class="story-counter" id="storyCounter">01 / 04</span>
             <div class="story-ticks" id="storyTicks" role="tablist" aria-label="Schritte">
               <button type="button" class="tick is-active" data-step="0" aria-label="Kapitel 1: Fertiges Gehäuse"></button>
               <button type="button" class="tick" data-step="1" aria-label="Kapitel 2: Mainboard"></button>
@@ -82,52 +78,40 @@
           <div class="story-chapters">
             <!-- 01: Text LEFT, 3D RIGHT -->
             <article class="chapter is-active" data-chapter="0" data-align="left">
-              <h2 class="chapter-title">Minimal.<br><em>Maßgeschneidert.</em></h2>
-              <p class="chapter-copy">
-                Aus deinem ausgemusterten Laptop wird ein kompakter, leiser Homeserver aus Aluminium und Kork.
-              </p>
+              <h2 class="chapter-title">Aus deinem alten Laptop wird ein maßgeschneiderter Homeserver.</h2>
             </article>
 
             <!-- 02: Text RIGHT, 3D LEFT -->
             <article class="chapter" data-chapter="1" data-align="right">
-              <h2 class="chapter-title">Nur das<br><em>Mainboard.</em></h2>
-              <p class="chapter-copy">
-                Laptop aufschrauben, Mainboard einsetzen. Kork isoliert und dämpft, Laschen klemmen es fest — Ports passen durch das Ausbrech-Raster.
-              </p>
+              <h2 class="chapter-title">Laptop öffnen, Mainboard einsetzen — Kork dämpft und isoliert.</h2>
             </article>
 
             <!-- 03: Text LEFT, 3D RIGHT -->
             <article class="chapter" data-chapter="2" data-align="left">
-              <h2 class="chapter-title">Zwei Platten.<br><em>Auf Maß.</em></h2>
-              <p class="chapter-copy">
-                Eine Aluminiumplatte und eine Korkplatte — exakt nach deinen Maßen gelasert und ohne Spezialwerkzeug von Hand gefaltet.
-              </p>
+              <h2 class="chapter-title">Zwei gelaserte Platten aus Aluminium und Kork, von Hand gefaltet.</h2>
             </article>
 
             <!-- 04: Text + Apps RIGHT, 3D LEFT -->
             <article class="chapter chapter-apps" data-chapter="3" data-align="right">
-              <h2 class="chapter-title">Deine Apps.<br><em>Ein Klick.</em></h2>
-              <p class="chapter-copy">
-                HeartOS ist direkt dabei — installiere typische Homeserver-Apps ohne Terminal-Hürde.
-              </p>
+              <h2 class="chapter-title">HeartOS starten und deine Apps mit einem Klick installieren.</h2>
               <ul class="app-grid" aria-label="Installierbare Homeserver-Apps">
                 <li class="app-tile">
-                  <img src="icons/apps/nextcloud.svg" alt="Nextcloud" class="app-icon" width="44" height="44" loading="lazy">
+                  <img src="icons/apps/nextcloud.svg?v=2" alt="Nextcloud" class="app-icon" width="44" height="44" loading="lazy">
                 </li>
                 <li class="app-tile">
-                  <img src="icons/apps/immich.svg" alt="Immich" class="app-icon" width="44" height="44" loading="lazy">
+                  <img src="icons/apps/immich.svg?v=2" alt="Immich" class="app-icon" width="44" height="44" loading="lazy">
                 </li>
                 <li class="app-tile">
-                  <img src="icons/apps/jellyfin.svg" alt="Jellyfin" class="app-icon" width="44" height="44" loading="lazy">
+                  <img src="icons/apps/jellyfin.svg?v=2" alt="Jellyfin" class="app-icon" width="44" height="44" loading="lazy">
                 </li>
                 <li class="app-tile">
-                  <img src="icons/apps/home-assistant.svg" alt="Home Assistant" class="app-icon" width="44" height="44" loading="lazy">
+                  <img src="icons/apps/home-assistant.svg?v=2" alt="Home Assistant" class="app-icon" width="44" height="44" loading="lazy">
                 </li>
                 <li class="app-tile">
-                  <img src="icons/apps/pi-hole.svg" alt="Pi-hole" class="app-icon" width="44" height="44" loading="lazy">
+                  <img src="icons/apps/pi-hole.svg?v=2" alt="Pi-hole" class="app-icon" width="44" height="44" loading="lazy">
                 </li>
                 <li class="app-tile">
-                  <img src="icons/apps/vaultwarden.svg" alt="Vaultwarden" class="app-icon" width="44" height="44" loading="lazy">
+                  <img src="icons/apps/vaultwarden.svg?v=2" alt="Vaultwarden" class="app-icon" width="44" height="44" loading="lazy">
                 </li>
               </ul>
             </article>
@@ -143,26 +127,20 @@
           <!-- 01 Datenschutz -->
           <article class="pillar-item" id="datenschutz" data-reveal style="--d:0ms">
             <div class="pillar-stage">
-              <img class="pillar-img" src="media/vorteil-datenschutz.webp" alt="Lokaler Datenschutz auf deinem eigenen Homeserver" loading="lazy" decoding="async">
+              <img class="pillar-img" src="media/vorteil-datenschutz.webp?v=2" alt="Lokaler Datenschutz auf deinem eigenen Homeserver" loading="lazy" decoding="async">
             </div>
             <div class="pillar-body">
-              <h3 class="pillar-title">Deine Daten. Dein <em>Zuhause.</em></h3>
-              <p class="pillar-text">
-                Fotos, Dokumente und Backups bleiben auf deiner eigenen Festplatte — kein fremder Konzern, kein Tracking, keine Cloud-AGB.
-              </p>
+              <h3 class="pillar-title">Deine Daten. Dein Zuhause.</h3>
             </div>
           </article>
 
           <!-- 02 Keine Abos -->
           <article class="pillar-item" id="keine-abos" data-reveal style="--d:70ms">
             <div class="pillar-stage">
-              <img class="pillar-img" src="media/vorteil-basteln.webp" alt="Laptop-Mainboard selbst verbauen statt Cloud-Abos zahlen" loading="lazy" decoding="async">
+              <img class="pillar-img" src="media/vorteil-basteln.webp?v=2" alt="Laptop-Mainboard selbst verbauen statt Cloud-Abos zahlen" loading="lazy" decoding="async">
             </div>
             <div class="pillar-body">
-              <h3 class="pillar-title">Einmal bauen. Keine <em>Miete.</em></h3>
-              <p class="pillar-text">
-                Schluss mit monatlichen Gebühren für Cloud-Speicher, Fotos oder Passwörter. Dein Server läuft dauerhaft ohne laufende Abo-Kosten.
-              </p>
+              <h3 class="pillar-title">Einmal bauen. Keine Miete.</h3>
             </div>
           </article>
 
@@ -172,10 +150,7 @@
               <img class="pillar-img" src="media/vorteil-hardware.webp" alt="Vorhandene Laptop-Hardware weiterverwenden" loading="lazy" decoding="async">
             </div>
             <div class="pillar-body">
-              <h3 class="pillar-title">Leistung, die <em>schon da ist.</em></h3>
-              <p class="pillar-text">
-                Ein alter Laptop bringt CPU, RAM und SSD bereits mit — du sparst dir teure neue Server-Hardware und zahlst nur das Gehäuse.
-              </p>
+              <h3 class="pillar-title">Leistung, die schon da ist.</h3>
             </div>
           </article>
 
@@ -185,10 +160,7 @@
               <img class="pillar-img" src="media/vorteil-recycling.webp" alt="Elektroschrott vermeiden durch Weiterverwendung alter Laptops" loading="lazy" decoding="async">
             </div>
             <div class="pillar-body">
-              <h3 class="pillar-title">Zweites Leben. Kein <em>Müll.</em></h3>
-              <p class="pillar-text">
-                Defektes Display oder schwacher Akku bedeuten nicht das Ende. Mit Aluminium, Naturkork und deinem alten Mainboard vermeidest du Elektroschrott.
-              </p>
+              <h3 class="pillar-title">Zweites Leben. Kein Müll.</h3>
             </div>
           </article>
         </div>
@@ -199,10 +171,7 @@
     <section class="os-showcase" id="os" aria-label="HeartOS">
       <div class="wrap os-grid">
         <div class="os-head">
-          <h2 class="os-title">Heart<em>OS.</em></h2>
-          <p class="os-lead">
-            Klare Oberfläche und 100 % textbasiertes Terminal — komplett per SSH bedienbar.
-          </p>
+          <h2 class="os-title">HeartOS — klare Oberfläche und 100 % textbasiertes Terminal, komplett per SSH bedienbar.</h2>
         </div>
 
         <div class="os-stage">
@@ -213,119 +182,95 @@
       </div>
     </section>
 
-    <!-- 05 // CASE 360° SPIN & STATIC RENDERINGS -->
-    <section class="case-gallery" id="gehaeuse" aria-label="Gehäuse 360-Grad-Ansicht und Detail-Renderings">
+    <!-- 05 // CASE 360° SPIN -->
+    <section class="case-gallery" id="gehaeuse" aria-label="Gehäuse 360-Grad-Ansicht">
       <div class="case-gallery-sticky">
-        <div class="wrap case-gallery-grid">
-          <div class="case-spin-stage">
-            <canvas id="caseSpinCanvas" class="case-spin-canvas" width="1200" height="923" aria-label="Scroll-gesteuerte 360-Grad-Ansicht des SecondHeart-Gehäuses"></canvas>
-          </div>
-
-          <div class="case-renders-grid" aria-label="Statische Detail-Renderings">
-            <figure class="render-card">
-              <img class="render-img" src="media/render-01.webp?v=2" alt="SecondHeart-Gehäuse von vorn mit 19-Zoll-Rack-Mount, Battery-Pack und zwei 2.5-Zoll-SSD-Cages" width="1600" height="1067" loading="lazy" decoding="async">
-            </figure>
-            <figure class="render-card">
-              <img class="render-img" src="media/render-02.webp?v=2" alt="SecondHeart-Gehäuse von hinten mit Ausbrech-Raster für Ports und Kabelauslässen im Unterbau" width="1600" height="1067" loading="lazy" decoding="async">
-            </figure>
-            <figure class="render-card">
-              <img class="render-img" src="media/render-03.webp?v=2" alt="Minimalistisches SecondHeart-Standardgehäuse aus Aluminium in der Draufsicht mit Punkt-Lüftungsraster und Kork-Powerbutton" width="1600" height="1067" loading="lazy" decoding="async">
-            </figure>
-            <figure class="render-card">
-              <img class="render-img" src="media/render-04.webp?v=2" alt="Ungefaltete Aluminiumplatte und gelaserte Korkplatte mit vier Füßen und Powerbutton in der Draufsicht" width="1600" height="1067" loading="lazy" decoding="async">
-            </figure>
-          </div>
+        <h2 class="case-gallery-title">build-it-yourself.</h2>
+        <div class="case-spin-stage">
+          <canvas id="caseSpinCanvas" class="case-spin-canvas" width="1200" height="923" aria-label="Scroll-gesteuerte 360-Grad-Ansicht des SecondHeart-Gehäuses"></canvas>
         </div>
       </div>
     </section>
 
-    <!-- 06 // VARIANTEN & VERGLEICH -->
+    <section class="case-banner" aria-label="Gehäuse-Hinweis">
+      <h2 class="case-banner-title">Zum Falten.</h2>
+      <p class="case-banner-text">1 mm Aluminium. 5 mm Naturkork. Ohne Spezialwerkzeug gefaltet.</p>
+    </section>
+
+    <!-- 05b // DETAIL-RENDERINGS -->
+    <section class="render-section" aria-label="Detail-Rendering 4: Ungefaltete Aluminium- und Korkplatte">
+      <figure class="render-figure">
+        <img class="render-img" src="media/render-04.webp?v=2" alt="Ungefaltete Aluminiumplatte und gelaserte Korkplatte mit vier Füßen und Powerbutton in der Draufsicht" width="1600" height="1067" loading="lazy" decoding="async">
+      </figure>
+    </section>
+
+    <section class="render-section" aria-label="Detail-Rendering 3: Draufsicht Standardgehäuse">
+      <figure class="render-figure">
+        <img class="render-img" src="media/render-03.webp?v=2" alt="Minimalistisches SecondHeart-Standardgehäuse aus Aluminium in der Draufsicht mit Punkt-Lüftungsraster und Kork-Powerbutton" width="1600" height="1067" loading="lazy" decoding="async">
+      </figure>
+    </section>
+
+    <section class="render-section" aria-label="Detail-Rendering 2: Rückansicht mit Port-Raster">
+      <figure class="render-figure">
+        <img class="render-img" src="media/render-02.webp?v=2" alt="SecondHeart-Gehäuse von hinten mit Ausbrech-Raster für Ports und Kabelauslässen im Unterbau" width="1600" height="1067" loading="lazy" decoding="async">
+      </figure>
+    </section>
+
+    <section class="render-section" aria-label="Detail-Rendering 1: Frontansicht mit Erweiterungen">
+      <figure class="render-figure">
+        <img class="render-img" src="media/render-01.webp?v=2" alt="SecondHeart-Gehäuse von vorn mit 19-Zoll-Rack-Mount, Battery-Pack und zwei 2.5-Zoll-SSD-Cages" width="1600" height="1067" loading="lazy" decoding="async">
+      </figure>
+    </section>
+
+    <!-- 06 // VARIANTEN -->
     <section class="shop" id="kaufen" aria-label="Varianten und Preise">
       <div class="wrap">
-        <div class="shop-cards" data-reveal>
+        <div class="shop-grid">
           <!-- Variante 1: DIY -->
-          <article class="shop-card">
+          <article class="shop-col">
             <div class="shop-visual">
               <img class="shop-visual-img" src="media/diy-case.svg" alt="SecondHeart DIY: Exportiertes SVG-Schnittmuster für Aluminium und Kork" width="633" height="442" loading="lazy" decoding="async">
             </div>
-            <div class="shop-card-body">
-              <div class="shop-card-head">
-                <h3 class="shop-name">SecondHeart <em>DIY</em></h3>
-                <p class="shop-price">Kostenlos</p>
-              </div>
-              <p class="shop-desc">Schnittmuster &amp; OS für deinen eigenen Lasercutter oder lokalen Fertiger.</p>
-              <div class="shop-actions">
-                <a href="configurator.html" class="btn btn-secondary">Konfigurieren</a>
-              </div>
+
+            <div class="shop-head">
+              <h3 class="shop-title">SecondHeart DIY</h3>
+              <p class="shop-text">Kostenlos</p>
+            </div>
+
+            <ul class="shop-specs">
+              <li class="shop-spec"><span class="shop-text">Schnittmuster .svg für Lasercutter &amp; Eigenbau</span></li>
+              <li class="shop-spec"><span class="shop-text">Jedes Laptop-Board, Maße frei wählbar oder Vorlage</span></li>
+              <li class="shop-spec"><span class="shop-text">19" Rack, Battery-Pack, 2.5" Cages als .svg</span></li>
+              <li class="shop-spec"><span class="shop-text">HeartOS, ISO-Download, Open Source</span></li>
+            </ul>
+
+            <div class="shop-actions">
+              <a href="configurator.html" class="btn btn-secondary">Konfigurieren</a>
             </div>
           </article>
 
           <!-- Variante 2: Kit -->
-          <article class="shop-card">
+          <article class="shop-col">
             <div class="shop-visual">
               <img class="shop-visual-img" src="media/kit-case.webp" alt="SecondHeart Kit: Gefaltetes Aluminiumgehäuse mit Kork-Powerbutton" width="1600" height="1104" loading="lazy" decoding="async">
             </div>
-            <div class="shop-card-body">
-              <div class="shop-card-head">
-                <h3 class="shop-name">SecondHeart <em>Kit</em></h3>
-                <p class="shop-price">Ab 69 €</p>
-              </div>
-              <p class="shop-desc">Maßgefertigte Aluminium- &amp; Korkplatte geliefert — direkt bereit zum Falten.</p>
-              <div class="shop-actions">
-                <a href="configurator.html" class="btn btn-primary">Konfigurieren</a>
-              </div>
+
+            <div class="shop-head">
+              <h3 class="shop-title">SecondHeart Kit</h3>
+              <p class="shop-text">Ab 69 €</p>
+            </div>
+
+            <ul class="shop-specs">
+              <li class="shop-spec"><span class="shop-text">Maßgefertigt geliefert, 1 mm Aluminium + 5 mm Kork</span></li>
+              <li class="shop-spec"><span class="shop-text">Jedes Laptop-Board, exakt auf dein Board gelasert</span></li>
+              <li class="shop-spec"><span class="shop-text">19" Rack, Battery-Pack, 2.5" Cages optional</span></li>
+              <li class="shop-spec"><span class="shop-text">HeartOS, startklar auf USB-Stick inklusive</span></li>
+            </ul>
+
+            <div class="shop-actions">
+              <a href="configurator.html" class="btn btn-primary">Konfigurieren</a>
             </div>
           </article>
-        </div>
-
-        <div class="shop-table" data-reveal>
-          <div class="shop-row">
-            <div class="shop-label">Gehäuse</div>
-            <div class="shop-val">
-              <strong>Schnittmuster .svg</strong>
-              <span>Export für Lasercutter &amp; Eigenbau</span>
-            </div>
-            <div class="shop-val">
-              <strong>Maßgefertigt geliefert</strong>
-              <span>1 mm Aluminium + 5 mm Kork</span>
-            </div>
-          </div>
-
-          <div class="shop-row">
-            <div class="shop-label">Mainboard</div>
-            <div class="shop-val">
-              <strong>Jedes Laptop-Board</strong>
-              <span>Maße frei wählbar oder Vorlage</span>
-            </div>
-            <div class="shop-val">
-              <strong>Jedes Laptop-Board</strong>
-              <span>Exakt auf dein Mainboard gelasert</span>
-            </div>
-          </div>
-
-          <div class="shop-row">
-            <div class="shop-label">Erweiterungen</div>
-            <div class="shop-val">
-              <strong>Alle Module als .svg</strong>
-              <span>19" Rack · Battery-Pack · 2.5" Cages</span>
-            </div>
-            <div class="shop-val">
-              <strong>Optional mitbestellbar</strong>
-              <span>19" Rack · Battery-Pack · 2.5" Cages</span>
-            </div>
-          </div>
-
-          <div class="shop-row">
-            <div class="shop-label">System</div>
-            <div class="shop-val">
-              <strong>HeartOS</strong>
-              <span>ISO-Download · Open Source</span>
-            </div>
-            <div class="shop-val">
-              <strong>HeartOS</strong>
-              <span>Startklar auf USB-Stick inklusive</span>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -334,7 +279,7 @@
   <footer class="foot" id="kontakt">
     <div class="wrap">
       <blockquote class="foot-quote">
-        „Gute Technik endet nicht mit einem defekten Display — sie beginnt ein <em>zweites Leben.</em>“
+        „Gute Technik endet nicht mit einem defekten Display — sie beginnt ein zweites Leben.“
       </blockquote>
 
       <div class="foot-grid">
@@ -406,6 +351,6 @@
     <p>Bei Fragen zum Datenschutz erreichst du uns unter <a href="mailto:secondheartdesign@gmail.com">secondheartdesign@gmail.com</a>.</p>
   </dialog>
 
-  <script type="module" src="landing-scene.js?v=53"></script>
+  <script type="module" src="landing-scene.js?v=60"></script>
 </body>
 </html>

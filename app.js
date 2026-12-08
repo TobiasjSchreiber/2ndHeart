@@ -2051,7 +2051,7 @@ function build() {
   });
 
   applyFold(S.fold);
-  updateReadout();
+  if (typeof syncAddons === 'function') syncAddons();
 }
 
 /**
@@ -2925,13 +2925,6 @@ let dirty = false, pwrDirty = false;
 const invalidate = () => { dirty = true; };
 const invalidatePwr = () => { pwrDirty = true; };
 
-function updateReadout() {
-  const { W, D, H } = dims();
-  const totalH = H + (hasUnderBay() ? UNDER_BAY_H : 0);
-  $('#readout').textContent = `${Math.round(W)} × ${Math.round(D)} × ${Math.round(totalH)} MM`;
-  if (typeof syncAddons === 'function') syncAddons();
-}
-
 function setRangeFill(r) {
   r.style.setProperty('--p', `${((r.value - r.min) / (r.max - r.min)) * 100}%`);
 }
@@ -3527,7 +3520,7 @@ $('#boardBtn').onclick = e => {
   requestRender(true);
 };
 
-/* ───────── PWA Service Worker & Install ───────── */
+/* ───────── PWA Service Worker ───────── */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((err) => {
@@ -3535,39 +3528,6 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
-
-let deferredInstallPrompt = null;
-const installBtn = $('#installBtn');
-
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  if (installBtn) {
-    installBtn.hidden = false;
-  }
-});
-
-if (installBtn) {
-  installBtn.onclick = async () => {
-    if (!deferredInstallPrompt) {
-      toast('App kann über das Browser-Menü installiert werden');
-      return;
-    }
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    if (outcome === 'accepted') {
-      toast('2ndHeart wird installiert…');
-    }
-    deferredInstallPrompt = null;
-    installBtn.hidden = true;
-  };
-}
-
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  if (installBtn) installBtn.hidden = true;
-  toast('2ndHeart erfolgreich installiert');
-});
 
 // fold slider + play
 const foldEl = $('#fold'), foldOut = $('#foldOut'), playBtn = $('#playBtn');

@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 import Lenis from './vendor/lenis/lenis.mjs';
+import { createBitField } from './bitfield.js?v=8';
 
 /* ════════════════════════════════════════════════════════════════
    SECONDHEART LANDING — Scroll-Driven 3D Case Showcase
@@ -51,7 +52,6 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 /* ───────── DOM hooks & lightweight page interactions ───────── */
 const topbar = document.getElementById('topbar');
 const heroEl = document.getElementById('top');
-const lightSection = document.getElementById('vorteile');
 const scrollCue = document.getElementById('scrollCue');
 const heroVideo = document.getElementById('heroVideo');
 const storyEl = document.getElementById('story');
@@ -135,48 +135,6 @@ sun.shadow.radius = 6;
 sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -520, right: 520, top: 520, bottom: -520, near: 10, far: 2000 });
 scene.add(sun);
-
-const groundGrid = new THREE.Mesh(
-  new THREE.PlaneGeometry(2400, 2400),
-  new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    vertexShader: `
-      varying vec3 vWorldPos;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      varying vec3 vWorldPos;
-      void main() {
-        vec2 cMinor = vWorldPos.xz / 20.0;
-        vec2 gMinor = abs(fract(cMinor - 0.5) - 0.5) / max(fwidth(cMinor), vec2(0.0001));
-        float lMinor = 1.0 - min(min(gMinor.x, gMinor.y), 1.0);
-
-        vec2 cMajor = vWorldPos.xz / 100.0;
-        vec2 gMajor = abs(fract(cMajor - 0.5) - 0.5) / max(fwidth(cMajor), vec2(0.0001));
-        float lMajor = 1.0 - min(min(gMajor.x, gMajor.y), 1.0);
-
-        float dist = length(vWorldPos.xz);
-        float vignette = 1.0 - smoothstep(180.0, 920.0, dist);
-        vignette *= vignette;
-
-        float alpha = max(lMinor * 0.14, lMajor * 0.28) * vignette;
-        if (alpha < 0.002) discard;
-
-        vec3 col = mix(vec3(0.55), vec3(0.75), lMajor);
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
-  })
-);
-groundGrid.rotation.x = -Math.PI / 2;
-groundGrid.position.y = -0.15;
-groundGrid.renderOrder = -2;
-scene.add(groundGrid);
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(4000, 4000),
@@ -1209,12 +1167,6 @@ function readScroll() {
   const y = window.scrollY;
   topbar?.classList.toggle('is-scrolled', y > 24);
   if (topbar) {
-    if (lightSection) {
-      const lr = lightSection.getBoundingClientRect();
-      const barRect = topbar.getBoundingClientRect();
-      const barMid = Math.max(24, barRect.top + barRect.height * 0.5);
-      topbar.classList.toggle('is-dark', lr.top <= barMid && lr.bottom >= barMid);
-    }
     const delta = y - lastScrollY;
     if (y <= 120) {
       topbar.classList.remove('is-hidden');
@@ -1317,10 +1269,10 @@ function renderFrame() {
   }
   applyCameraFraming(k.ox);
 
-  // Responsive distance scaling so narrow viewports never clip
+  // Responsive distance scaling so the 3D model stays compact and clear of text
   const aspectScale = viewportW < 820
-    ? Math.max(1.22, 1.02 / Math.max(0.45, camera.aspect))
-    : Math.max(1.0, 1.32 / Math.max(0.7, camera.aspect));
+    ? Math.max(1.38, 1.15 / Math.max(0.45, camera.aspect))
+    : Math.max(1.32, 1.65 / Math.max(0.7, camera.aspect));
   const dist = k.dist * aspectScale;
 
   const az = k.az;
@@ -1475,131 +1427,10 @@ let updateCaseSpinScroll = () => {};
   }
 }
 
-/* ───────── Fixed viewport dot-matrix with fading 0 / 1 glyphs ───────── */
+/* ───────── Fixed viewport dot-matrix (0 / 1) + layout guide lines ───────── */
 const bitCanvas = document.getElementById('bitField');
-let updateBitField = () => {};
-
-if (bitCanvas) {
-  const bctx = bitCanvas.getContext('2d');
-  const STEP = 72;
-  const activeBits = new Map();
-  let bw = 0;
-  let bh = 0;
-  let cols = 0;
-  let rows = 0;
-  let ox = 0;
-  let oy = 0;
-  let nextSpawn = 0;
-
-  function spawnBit(now, prewarm = false) {
-    if (cols < 1 || rows < 1) return;
-    const r = Math.floor(Math.random() * rows);
-    const c = Math.floor(Math.random() * cols);
-    const key = r * 1000 + c;
-    if (activeBits.has(key)) return;
-    const fadeIn = 600;
-    const hold = 1500 + Math.random() * 2200;
-    const fadeOut = 700;
-    activeBits.set(key, {
-      char: Math.random() < 0.5 ? '0' : '1',
-      born: prewarm ? now - fadeIn - Math.random() * hold : now,
-      fadeIn,
-      hold,
-      fadeOut,
-    });
-  }
-
-  function bitAlpha(entry, now) {
-    if (prefersReducedMotion.matches) return 1;
-    const age = now - entry.born;
-    if (age < 0) return 0;
-    if (age < entry.fadeIn) {
-      const t = age / entry.fadeIn;
-      return t * t * (3 - 2 * t);
-    }
-    if (age < entry.fadeIn + entry.hold) return 1;
-    const outAge = age - entry.fadeIn - entry.hold;
-    if (outAge < entry.fadeOut) {
-      const t = 1 - outAge / entry.fadeOut;
-      return t * t * (3 - 2 * t);
-    }
-    return -1;
-  }
-
-  function drawBitField(now) {
-    if (!bctx) return;
-    bctx.clearRect(0, 0, bw, bh);
-    bctx.textAlign = 'center';
-    bctx.textBaseline = 'middle';
-    bctx.font = '500 9px "Geist Mono", ui-monospace, monospace';
-
-    for (const [key, entry] of activeBits) {
-      const r = Math.floor(key / 1000);
-      const c = key % 1000;
-      const x = ox + c * STEP;
-      const y = oy + r * STEP;
-      const a = bitAlpha(entry, now);
-      if (a < 0) {
-        activeBits.delete(key);
-      } else if (a > 0.005) {
-        bctx.fillStyle = `rgba(255, 255, 255, ${(0.26 * a).toFixed(3)})`;
-        bctx.fillText(entry.char, x, y);
-      }
-    }
-  }
-
-  function resizeBitField() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nw = window.innerWidth;
-    const nh = window.innerHeight;
-    if (nw === bw && nh === bh) return;
-    bw = nw;
-    bh = nh;
-    bitCanvas.width = Math.round(bw * dpr);
-    bitCanvas.height = Math.round(bh * dpr);
-    bctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    cols = Math.max(1, Math.floor(bw / STEP));
-    rows = Math.max(1, Math.floor(bh / STEP));
-    ox = STEP * 0.5;
-    oy = STEP * 0.5;
-
-    // Keep existing 0/1 glyphs intact on mobile address-bar resize; only prune out-of-bounds cells
-    for (const key of activeBits.keys()) {
-      const r = Math.floor(key / 1000);
-      const c = key % 1000;
-      if (r >= rows || c >= cols) activeBits.delete(key);
-    }
-
-    const now = performance.now();
-    const targetInitial = Math.max(14, Math.round((cols * rows) * 0.14));
-    let tries = 0;
-    while (activeBits.size < targetInitial && tries < targetInitial * 4) {
-      spawnBit(now, true);
-      tries++;
-    }
-    if (!nextSpawn) nextSpawn = now + 220;
-    drawBitField(now);
-  }
-
-  resizeBitField();
-  window.addEventListener('resize', resizeBitField, { passive: true });
-
-  if (!prefersReducedMotion.matches) {
-    let lastBitDraw = 0;
-    updateBitField = (now) => {
-      if (document.hidden || now - lastBitDraw < 42) return;
-      lastBitDraw = now;
-      const maxBits = Math.max(18, Math.round((cols * rows) * 0.16));
-      if (now >= nextSpawn) {
-        if (activeBits.size < maxBits) spawnBit(now, false);
-        if (activeBits.size < maxBits - 4) spawnBit(now, false);
-        nextSpawn = now + 180 + Math.random() * 240;
-      }
-      drawBitField(now);
-    };
-  }
-}
+const bitField = createBitField(bitCanvas, { autoLoop: false });
+const updateBitField = (now) => bitField.update(now);
 
 // Initial state & boot
 readScroll();
