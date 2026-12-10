@@ -1,7 +1,6 @@
 import * as THREE from './vendor/three/three.module.min.js';
-import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 import Lenis from './vendor/lenis/lenis.mjs';
-import { createBitField } from './bitfield.js?v=9';
+import { createBitField } from './bitfield.js?v=17';
 
 /* ════════════════════════════════════════════════════════════════
    SECONDHEART LANDING — Scroll-Driven 3D Case Showcase
@@ -57,9 +56,7 @@ const heroVideo = document.getElementById('heroVideo');
 const storyEl = document.getElementById('story');
 const storySticky = document.getElementById('storySticky');
 const canvas = document.getElementById('caseCanvas');
-const counterEl = document.getElementById('storyCounter');
 const chapterEls = [...document.querySelectorAll('.chapter')];
-const tickBtns = [...document.querySelectorAll('#storyTicks .tick')];
 const navLinks = [...document.querySelectorAll('.top-nav a[href^="#"]')];
 
 // Keep floating topbar visible when focused via keyboard
@@ -105,7 +102,7 @@ if ('IntersectionObserver' in window && !prefersReducedMotion.matches) {
   revealEls.forEach((el) => el.classList.add('is-in'));
 }
 
-/* ───────── Three.js renderer & studio scene (on-demand, full resolution) ───────── */
+/* ───────── Three.js renderer & blueprint scene (on-demand, full resolution) ───────── */
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
@@ -114,115 +111,80 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.debug.checkShaderErrors = false;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.92;
-
 const camera = new THREE.PerspectiveCamera(32, 1, 5, 12000);
 
-scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x4a505a, 0.78));
-const sun = new THREE.DirectionalLight(0xfafcff, 1.65);
-sun.position.set(-260, 620, 320);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.radius = 6;
-sun.shadow.bias = -0.0004;
-Object.assign(sun.shadow.camera, { left: -520, right: 520, top: 520, bottom: -520, near: 10, far: 2000 });
-scene.add(sun);
-
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(4000, 4000),
-  new THREE.ShadowMaterial({ opacity: 0.4 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-ground.renderOrder = -1;
-scene.add(ground);
-
-/* ───────── materials ───────── */
-const caseMat = new THREE.MeshStandardMaterial({
-  color: 0xc6ccd4,
-  metalness: 0.85,
-  roughness: 0.36,
+/* ───────── Blueprint / CAD outline materials (no surface fill, depth-only occlusion) ───────── */
+const caseMat = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  depthWrite: true,
+  polygonOffset: true,
+  polygonOffsetFactor: 1.5,
+  polygonOffsetUnits: 1.5,
 });
-const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16 });
-const bendMat = new THREE.LineDashedMaterial({ color: 0xee233c, dashSize: 4, gapSize: 3, transparent: true });
-const engrMat = new THREE.MeshStandardMaterial({
-  color: 0x3a3b3e,
+const edgeMat = new THREE.LineBasicMaterial({
+  color: 0xf0f0f0,
   transparent: true,
-  opacity: 0.86,
-  roughness: 0.88,
-  metalness: 0.14,
+  opacity: 0.85,
+});
+const bendMat = new THREE.LineDashedMaterial({
+  color: 0xee233c,
+  dashSize: 4,
+  gapSize: 3,
+  transparent: true,
+});
+const engrMat = new THREE.MeshBasicMaterial({
+  color: 0xededed,
+  transparent: true,
+  opacity: 0.65,
   depthWrite: false,
   polygonOffset: true,
   polygonOffsetFactor: -2,
   polygonOffsetUnits: -2,
 });
 
-function makeCorkTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#bc9162';
-  ctx.fillRect(0, 0, 256, 256);
-  const colors = ['#9e7244', '#865c32', '#cfa676', '#a87c4f', '#754e28', '#d6b084'];
-  let seed = 42;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 3200; i++) {
-    ctx.fillStyle = colors[i % colors.length];
-    const x = rnd() * 256;
-    const y = rnd() * 256;
-    const rx = 0.8 + rnd() * 2.6;
-    const ry = 0.6 + rnd() * 1.8;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, rnd() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(0.05, 0.05);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
+const corkMat = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  depthWrite: true,
+  polygonOffset: true,
+  polygonOffsetFactor: 1.5,
+  polygonOffsetUnits: 1.5,
+});
+const corkFrameMat = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  depthWrite: true,
+  transparent: true,
+  polygonOffset: true,
+  polygonOffsetFactor: 1.5,
+  polygonOffsetUnits: 1.5,
+});
+const corkEdgeMat = new THREE.LineBasicMaterial({ color: 0xc99f70, transparent: true, opacity: 0.68 });
+const corkFrameEdgeMat = new THREE.LineBasicMaterial({ color: 0xc99f70, transparent: true, opacity: 0.68 });
 
-const corkTex = makeCorkTexture();
-const corkMat = new THREE.MeshStandardMaterial({
-  map: corkTex,
-  bumpMap: corkTex,
-  bumpScale: 0.35,
-  roughness: 0.9,
-  metalness: 0.0,
+const boardPcbMat = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  depthWrite: false,
 });
-const corkFrameMat = corkMat.clone();
-corkFrameMat.transparent = true;
-const corkEdgeMat = new THREE.LineBasicMaterial({ color: 0x5a3b1c, transparent: true, opacity: 0.38 });
-const corkFrameEdgeMat = new THREE.LineBasicMaterial({ color: 0x5a3b1c, transparent: true, opacity: 0.38 });
+const boardFill = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  depthWrite: false,
+});
+const boardAccentMat = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  depthWrite: false,
+});
+const boardEdge = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.24, depthWrite: false });
+const boardOutlineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, depthWrite: false });
+const boardDetailEdge = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false });
 
-const boardPcbMat = new THREE.MeshStandardMaterial({
-  color: 0xeef3f8, emissive: 0xc8d4e0, emissiveIntensity: 0.22,
-  transparent: true, opacity: 0.42, roughness: 0.7, metalness: 0.05, depthWrite: false,
-});
-const boardFill = new THREE.MeshStandardMaterial({
-  color: 0xffffff, emissive: 0xdce3ec, emissiveIntensity: 0.32,
-  transparent: true, opacity: 0.68, roughness: 0.5, metalness: 0.08, depthWrite: false,
-});
-const boardAccentMat = new THREE.MeshStandardMaterial({
-  color: 0xffffff, emissive: 0xe8eef5, emissiveIntensity: 0.42,
-  transparent: true, opacity: 0.82, roughness: 0.35, metalness: 0.18, depthWrite: false,
-});
-const boardEdge = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.68, depthWrite: false });
-const boardOutlineMat = new THREE.LineBasicMaterial({ color: 0x4a5d73, transparent: true, opacity: 0.40, depthWrite: false });
-const boardDetailEdge = new THREE.LineBasicMaterial({ color: 0x8c9bae, transparent: true, opacity: 0.42, depthWrite: false });
-
-const pwrIconMat = new THREE.MeshStandardMaterial({
-  color: 0x3b2310, roughness: 0.85, metalness: 0.0, side: THREE.DoubleSide,
-  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+const pwrIconMat = new THREE.MeshBasicMaterial({
+  color: 0xc99f70,
+  side: THREE.DoubleSide,
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  polygonOffsetUnits: -2,
 });
 
 // Subtle status pulse ring around cork power button when HeartOS chapter is active
@@ -619,7 +581,6 @@ function buildCork(footCoords) {
     const geo = new THREE.ExtrudeGeometry(shape, { depth: CORK_T, bevelEnabled: false, curveSegments: 4 });
     const mesh = new THREE.Mesh(geo, isFrame ? corkFrameMat : corkMat);
     mesh.rotation.x = -Math.PI / 2;
-    mesh.castShadow = mesh.receiveShadow = true;
     mesh.add(new THREE.LineSegments(shapeEdges(shape, CORK_T, 4), isFrame ? corkFrameEdgeMat : corkEdgeMat));
     g.add(mesh);
     return mesh;
@@ -652,7 +613,6 @@ function buildCork(footCoords) {
   const flangeShape = new THREE.Shape();
   flangeShape.absarc(0, 0, flangeR, 0, Math.PI * 2, false);
   const flangeMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(flangeShape, { depth: flangeH, bevelEnabled: false, curveSegments: 20 }), corkMat);
-  flangeMesh.castShadow = flangeMesh.receiveShadow = true;
   flangeMesh.add(new THREE.LineSegments(shapeEdges(flangeShape, flangeH, 20), corkEdgeMat));
   btnGroup.add(flangeMesh);
 
@@ -662,7 +622,6 @@ function buildCork(footCoords) {
   const capGeo = new THREE.ExtrudeGeometry(capShape, { depth: capH, bevelEnabled: false, curveSegments: 20 });
   capGeo.translate(0, 0, flangeH);
   const capMesh = new THREE.Mesh(capGeo, corkMat);
-  capMesh.castShadow = capMesh.receiveShadow = true;
   capMesh.add(new THREE.LineSegments(shapeEdges(capShape, capH, 20).translate(0, 0, flangeH), corkEdgeMat));
   btnGroup.add(capMesh);
 
@@ -723,7 +682,6 @@ function addPanel(parent, shape, holes) {
   shape.holes.push(...holes);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false, curveSegments: 4 });
   const mesh = new THREE.Mesh(geo, caseMat);
-  mesh.castShadow = mesh.receiveShadow = true;
   mesh.add(new THREE.LineSegments(shapeEdges(shape, T, 4), edgeMat));
   parent.add(mesh);
   return mesh;
@@ -910,31 +868,12 @@ const addTabs = (f) => {
     }
     octx.putImageData(imgData, 0, 0);
 
-    const b = document.createElement('canvas');
-    b.width = sw; b.height = sh;
-    const bctx = b.getContext('2d');
-    bctx.fillStyle = '#ffffff';
-    bctx.fillRect(0, 0, sw, sh);
-    bctx.save();
-    bctx.filter = 'blur(2px)';
-    bctx.globalCompositeOperation = 'destination-out';
-    bctx.drawImage(out, 0, 0);
-    bctx.restore();
-    bctx.globalCompositeOperation = 'destination-over';
-    bctx.fillStyle = '#000000';
-    bctx.fillRect(0, 0, sw, sh);
-
     const tex = new THREE.CanvasTexture(out);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
 
-    const bumpTex = new THREE.CanvasTexture(b);
-    bumpTex.anisotropy = 8;
-
     const mat = engrMat.clone();
     mat.map = tex;
-    mat.bumpMap = bumpTex;
-    mat.bumpScale = 0.85;
 
     let lh = 6.5, lwLogo = lh * (sw / sh);
     const maxW = W / 2 - 26;
@@ -999,12 +938,9 @@ function applyFold(t) {
   const boardFade = ease(t, 0.38, 0.45);
   const boardDrop = ease(t, 0.38, 0.54);
   boardGroup.position.set(0, rootY + T + STANDOFF + (1 - boardDrop) * 60, 0);
-  boardPcbMat.opacity = 0.42 * boardFade;
-  boardFill.opacity = 0.68 * boardFade;
-  boardAccentMat.opacity = 0.82 * boardFade;
-  boardEdge.opacity = 0.68 * boardFade;
-  boardDetailEdge.opacity = 0.42 * boardFade;
-  boardOutlineMat.opacity = 0.40 * boardFade;
+  boardEdge.opacity = 0.24 * boardFade;
+  boardDetailEdge.opacity = 0.14 * boardFade;
+  boardOutlineMat.opacity = 0.34 * boardFade;
   boardGroup.visible = boardFade > 0.005;
 
   const clampLock = ease(t, 0.50, 0.64);
@@ -1030,7 +966,7 @@ function applyFold(t) {
   const frameFade = ease(t, 0.44, 0.64);
   frameMesh.position.set(sheetX - frameFade * 28, 0, sheetZ);
   corkFrameMat.opacity = 1 - frameFade;
-  corkFrameEdgeMat.opacity = 0.38 * (1 - frameFade);
+  corkFrameEdgeMat.opacity = 0.68 * (1 - frameFade);
   frameMesh.visible = frameFade < 0.995;
 
   const padMove = ease(t, 0.15, 0.42);
@@ -1120,17 +1056,11 @@ function getChapterIndex(p) {
 function updateChapterUI(idx) {
   if (idx === activeChapter) return;
   activeChapter = idx;
-  if (counterEl) counterEl.textContent = `0${idx + 1} / 04`;
   if (storySticky) {
     storySticky.dataset.side = chapterEls[idx]?.dataset.align || 'left';
   }
   chapterEls.forEach((el, i) => {
     el.classList.toggle('is-active', i === idx);
-  });
-  tickBtns.forEach((btn, i) => {
-    btn.classList.toggle('is-active', i === idx);
-    btn.classList.toggle('is-done', i < idx);
-    btn.setAttribute('aria-selected', i === idx ? 'true' : 'false');
   });
 }
 
@@ -1143,23 +1073,6 @@ const lenis = prefersReducedMotion.matches
       smoothWheel: true,
       anchors: true,
     });
-
-// Clickable chapter ticks jump cleanly to each chapter's showcase sweet spot
-const CHAPTER_TARGETS = [0.06, 0.40, 0.66, 0.90];
-tickBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const step = Number(btn.dataset.step);
-    const rect = storyEl.getBoundingClientRect();
-    const storyTop = window.scrollY + rect.top;
-    const maxScroll = Math.max(1, storyEl.offsetHeight - window.innerHeight);
-    const targetY = storyTop + CHAPTER_TARGETS[step] * maxScroll;
-    if (lenis) {
-      lenis.scrollTo(targetY, { duration: 1.15 });
-    } else {
-      window.scrollTo({ top: targetY, behavior: 'auto' });
-    }
-  });
-});
 
 let lastScrollY = window.scrollY;
 
@@ -1265,7 +1178,6 @@ function renderFrame() {
   if (Math.abs(k.fold - lastFoldRendered) > 0.0005) {
     applyFold(k.fold);
     lastFoldRendered = k.fold;
-    renderer.shadowMap.needsUpdate = true;
   }
   applyCameraFraming(k.ox);
 
@@ -1435,7 +1347,6 @@ const updateBitField = (now) => bitField.update(now);
 // Initial state & boot
 readScroll();
 curProgress = targetProgress;
-renderer.shadowMap.needsUpdate = true;
 renderFrame();
 needs3DRender = false;
 loop();
@@ -1539,6 +1450,54 @@ if (fsBtn) {
     document.addEventListener('webkitfullscreenchange', syncFsState);
     syncFsState();
   }
+}
+
+// A/B/C font comparison pop-up menu (next to fullscreen toggle)
+const abTrigger = document.getElementById('abTrigger');
+const abPopover = document.getElementById('abPopover');
+if (abTrigger && abPopover) {
+  const abBtns = [...abPopover.querySelectorAll('.ab-opt[data-ab]')];
+  const validModes = new Set(['a', 'b', 'c', 'd', 'e', 'f']);
+  const setOpen = (open) => {
+    abPopover.hidden = !open;
+    abTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  const applyAbFont = (mode) => {
+    const val = validModes.has(mode) ? mode : 'a';
+    document.documentElement.dataset.abFont = val;
+    abTrigger.textContent = `A/B: ${val.toUpperCase()}`;
+    abBtns.forEach((b) => {
+      const active = b.dataset.ab === val;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+    try { sessionStorage.setItem('sh-ab-font', val); } catch {}
+  };
+  let saved = 'a';
+  try { saved = sessionStorage.getItem('sh-ab-font') || 'a'; } catch {}
+  applyAbFont(saved);
+
+  abTrigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(abPopover.hidden);
+  });
+  abBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      applyAbFont(b.dataset.ab);
+      setOpen(false);
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!abPopover.hidden && !abPopover.contains(e.target) && e.target !== abTrigger) {
+      setOpen(false);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !abPopover.hidden) {
+      setOpen(false);
+      abTrigger.focus();
+    }
+  });
 }
 
 // Register Service Worker for offline PWA support

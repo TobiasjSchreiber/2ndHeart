@@ -1,11 +1,9 @@
 /* Fixed viewport dot-matrix (0 / 1 glyphs) + fading Swiss layout guide lines */
 
 const LAYOUT_SELECTOR = [
-  '.topbar',
   '.hero-inner',
   '.hero-title',
   '.hero-sub',
-  '.story-progress',
   '.chapter.is-active .chapter-title',
   '.chapter.is-active .app-grid',
   '.pillar-item',
@@ -38,7 +36,7 @@ const LAYOUT_SELECTOR = [
   '.step:not([hidden]) .field',
 ].join(', ');
 
-const CENTERED_SELECTOR = '.topbar, .hero-inner, .hero-title, .hero-sub, .story-progress, .case-gallery-title, .case-spin-stage, .case-banner-title, .case-banner-text';
+const CENTERED_SELECTOR = '.hero-inner, .hero-title, .hero-sub, .case-gallery-title, .case-spin-stage, .case-banner-title, .case-banner-text';
 
 function smoothstep(t) {
   const c = Math.max(0, Math.min(1, t));
@@ -53,8 +51,8 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
 
   const bctx = bitCanvas.getContext('2d');
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const STEP = 72;
-  const activeBits = new Map();
+  const STEP = 112;
+  let gridBits = [];
   const activeGuides = [];
 
   let bw = 0;
@@ -63,28 +61,21 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
   let rows = 0;
   let ox = 0;
   let oy = 0;
-  let nextSpawn = 0;
   let nextGuideSpawn = 0;
   let lastScrollY = window.scrollY;
   let lastDraw = 0;
 
-  /* ───────── 0 / 1 dot-matrix glyphs ───────── */
-  function spawnBit(now, prewarm = false) {
-    if (cols < 1 || rows < 1) return;
-    const r = Math.floor(Math.random() * rows);
-    const c = Math.floor(Math.random() * cols);
-    const key = r * 1000 + c;
-    if (activeBits.has(key)) return;
-    const fadeIn = 700;
-    const hold = 4500 + Math.random() * 5500;
-    const fadeOut = 1000;
-    activeBits.set(key, {
-      char: Math.random() < 0.5 ? '0' : '1',
-      born: prewarm ? now - fadeIn - Math.random() * hold : now,
-      fadeIn,
-      hold,
-      fadeOut,
-    });
+  /* ───────── 0 / 1 fixed dot-matrix grid ───────── */
+  function initGridBits(now) {
+    const total = cols * rows;
+    const prev = gridBits;
+    gridBits = new Array(total);
+    for (let i = 0; i < total; i++) {
+      gridBits[i] = prev[i] || {
+        char: Math.random() < 0.5 ? '0' : '1',
+        nextFlip: now + 800 + Math.random() * 6800,
+      };
+    }
   }
 
   function entryAlpha(entry, now) {
@@ -287,60 +278,44 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
       if (a <= 0.005) continue;
 
       const p = Math.floor(geom.pos) + 0.5;
-      const baseAlpha = (g.dashed ? 0.08 : 0.095) * a;
-      const edgeAlpha = (g.dashed ? 0.14 : 0.19) * a;
+      const baseAlpha = (g.dashed ? 0.055 : 0.065) * a;
+      const edgeAlpha = (g.dashed ? 0.28 : 0.38) * a;
 
       bctx.setLineDash(g.dashed ? [3, 5] : []);
 
-      if (g.axis === 'v') {
-        const grad = bctx.createLinearGradient(0, 0, 0, bh);
-        const s0 = Math.max(0.02, Math.min(0.98, geom.elStart / bh));
-        const s1 = Math.max(s0, Math.min(0.98, geom.elEnd / bh));
-        const padIn = Math.max(0.01, s0 - 0.04);
-        const padOut = Math.min(0.99, s1 + 0.04);
+      const isV = g.axis === 'v';
+      const span = isV ? bh : bw;
+      const grad = isV
+        ? bctx.createLinearGradient(0, 0, 0, bh)
+        : bctx.createLinearGradient(0, 0, bw, 0);
+      const s0 = Math.max(0.02, Math.min(0.98, geom.elStart / span));
+      const s1 = Math.max(s0, Math.min(0.98, geom.elEnd / span));
+      const padIn = Math.max(0.01, s0 - 0.04);
+      const padOut = Math.min(0.99, s1 + 0.04);
 
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        grad.addColorStop(Math.min(0.06, padIn), `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-        if (g.kind === 'el' && s1 - s0 > 0.01) {
-          grad.addColorStop(padIn, `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-          grad.addColorStop(s0, `rgba(255, 255, 255, ${edgeAlpha.toFixed(3)})`);
-          grad.addColorStop(s1, `rgba(255, 255, 255, ${edgeAlpha.toFixed(3)})`);
-          grad.addColorStop(padOut, `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-        }
-        grad.addColorStop(Math.max(0.94, padOut), `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      grad.addColorStop(Math.min(0.06, padIn), `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
+      if (g.kind === 'el' && s1 - s0 > 0.01) {
+        grad.addColorStop(padIn, `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
+        grad.addColorStop(s0, `rgba(255, 255, 255, ${edgeAlpha.toFixed(3)})`);
+        grad.addColorStop(s1, `rgba(255, 255, 255, ${edgeAlpha.toFixed(3)})`);
+        grad.addColorStop(padOut, `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
+      }
+      grad.addColorStop(Math.max(0.94, padOut), `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
-        bctx.strokeStyle = grad;
-        bctx.beginPath();
+      bctx.strokeStyle = grad;
+      bctx.beginPath();
+      if (isV) {
         bctx.moveTo(p, 0);
         bctx.lineTo(p, bh);
-        bctx.stroke();
         drawnV.push({ pos: p, a });
       } else {
-        const grad = bctx.createLinearGradient(0, 0, bw, 0);
-        const s0 = Math.max(0.02, Math.min(0.98, geom.elStart / bw));
-        const s1 = Math.max(s0, Math.min(0.98, geom.elEnd / bw));
-        const padIn = Math.max(0.01, s0 - 0.04);
-        const padOut = Math.min(0.99, s1 + 0.04);
-
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        grad.addColorStop(Math.min(0.06, padIn), `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-        if (g.kind === 'el' && s1 - s0 > 0.01) {
-          grad.addColorStop(padIn, `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-          grad.addColorStop(s0, `rgba(255, 255, 255, ${edgeAlpha.toFixed(3)})`);
-          grad.addColorStop(s1, `rgba(255, 255, 255, ${edgeAlpha.toFixed(3)})`);
-          grad.addColorStop(padOut, `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-        }
-        grad.addColorStop(Math.max(0.94, padOut), `rgba(255, 255, 255, ${baseAlpha.toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-        bctx.strokeStyle = grad;
-        bctx.beginPath();
         bctx.moveTo(0, p);
         bctx.lineTo(bw, p);
-        bctx.stroke();
         drawnH.push({ pos: p, a });
       }
+      bctx.stroke();
     }
 
     // Subtle Swiss crosshair ticks (+) where active vertical & horizontal guides intersect
@@ -375,30 +350,31 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
     // 1. Layout guide lines underneath the 0/1 glyphs
     drawLayoutGuides(now);
 
-    // 2. 0 / 1 dot-matrix glyphs
+    // 2. Fixed 0 / 1 dot-matrix grid (every cell populated, toggling 0 <-> 1)
     bctx.textAlign = 'center';
     bctx.textBaseline = 'middle';
     bctx.font = '500 9px "Geist Mono", ui-monospace, monospace';
 
-    for (const [key, entry] of activeBits) {
-      const r = Math.floor(key / 1000);
-      const c = key % 1000;
-      const x = ox + c * STEP;
+    const reduced = prefersReducedMotion.matches;
+    bctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    for (let r = 0; r < rows; r++) {
       const y = oy + r * STEP;
-      const a = entryAlpha(entry, now);
-      if (a < 0) {
-        activeBits.delete(key);
-      } else if (a > 0.005) {
-        bctx.fillStyle = `rgba(255, 255, 255, ${(0.26 * a).toFixed(3)})`;
-        bctx.fillText(entry.char, x, y);
+      for (let c = 0; c < cols; c++) {
+        const cell = gridBits[r * cols + c];
+        if (!cell) continue;
+        if (!reduced && now >= cell.nextFlip) {
+          cell.char = cell.char === '0' ? '1' : '0';
+          cell.nextFlip = now + 2200 + Math.random() * 7200;
+        }
+        bctx.fillText(cell.char, ox + c * STEP, y);
       }
     }
   }
 
   function resizeBitField() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nw = window.innerWidth;
-    const nh = window.innerHeight;
+    const nw = bitCanvas.clientWidth || window.innerWidth;
+    const nh = bitCanvas.clientHeight || window.innerHeight;
     if (nw === bw && nh === bh) return;
     bw = nw;
     bh = nh;
@@ -407,23 +383,12 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
     bctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     cols = Math.max(1, Math.floor(bw / STEP));
-    rows = Math.max(1, Math.floor(bh / STEP));
-    ox = STEP * 0.5;
     oy = STEP * 0.5;
-
-    for (const key of activeBits.keys()) {
-      const r = Math.floor(key / 1000);
-      const c = key % 1000;
-      if (r >= rows || c >= cols) activeBits.delete(key);
-    }
+    rows = Math.max(1, Math.floor((bh - oy) / STEP) + 1);
+    ox = (bw - (cols - 1) * STEP) * 0.5;
 
     const now = performance.now();
-    const targetInitial = Math.max(7, Math.round((cols * rows) * 0.07));
-    let tries = 0;
-    while (activeBits.size < targetInitial && tries < targetInitial * 4) {
-      spawnBit(now, true);
-      tries++;
-    }
+    initGridBits(now);
 
     if (activeGuides.length === 0) {
       spawnGuideCluster(now, true);
@@ -431,7 +396,6 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
       if (bw >= 640) spawnGuideCluster(now, true);
     }
 
-    if (!nextSpawn) nextSpawn = now + 220;
     if (!nextGuideSpawn) nextGuideSpawn = now + 650;
     drawBitField(now);
   }
@@ -454,12 +418,6 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
     if (!scrolling && now - lastDraw < 42) return;
     lastDraw = now;
 
-    const maxBits = Math.max(9, Math.round((cols * rows) * 0.085));
-    if (now >= nextSpawn) {
-      if (activeBits.size < maxBits) spawnBit(now, false);
-      nextSpawn = now + 380 + Math.random() * 440;
-    }
-
     const steadyGuides = countSteadyVisibleGuides(now);
     if (steadyGuides < 2 || now >= nextGuideSpawn) {
       spawnGuideCluster(now, false);
@@ -471,6 +429,9 @@ export function createBitField(bitCanvas, { autoLoop = true } = {}) {
 
   resizeBitField();
   window.addEventListener('resize', resizeBitField, { passive: true });
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(resizeBitField).observe(bitCanvas);
+  }
 
   if (autoLoop && !prefersReducedMotion.matches) {
     function tick(now) {

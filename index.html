@@ -18,8 +18,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="media/hero-poster.webp?v=2" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap">
-  <link rel="stylesheet" href="landing.css?v=120">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,300;0,400;1,300&family=IBM+Plex+Serif:ital,wght@0,300;1,300&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300&family=Urbanist:wght@300;400;500&display=swap">
+  <link rel="stylesheet" href="landing.css?v=127">
 </head>
 <body>
 
@@ -66,15 +66,6 @@
         <canvas id="caseCanvas" aria-label="Animiertes 3D-Modell des SecondHeart-Gehäuses"></canvas>
 
         <div class="story-hud">
-          <div class="story-progress" aria-label="Kapitel">
-            <div class="story-ticks" id="storyTicks" role="tablist" aria-label="Schritte">
-              <button type="button" class="tick is-active" data-step="0" aria-label="Kapitel 1: Fertiges Gehäuse"></button>
-              <button type="button" class="tick" data-step="1" aria-label="Kapitel 2: Mainboard"></button>
-              <button type="button" class="tick" data-step="2" aria-label="Kapitel 3: Blech und Kork"></button>
-              <button type="button" class="tick" data-step="3" aria-label="Kapitel 4: HeartOS und Apps"></button>
-            </div>
-          </div>
-
           <div class="story-chapters">
             <!-- 01: Text LEFT, 3D RIGHT -->
             <article class="chapter is-active" data-chapter="0" data-align="left">
@@ -351,8 +342,36 @@
     <p>Bei Fragen zum Datenschutz erreichst du uns unter <a href="mailto:secondheartdesign@gmail.com">secondheartdesign@gmail.com</a>.</p>
   </dialog>
 
+  <button type="button" class="ab-trigger" id="abTrigger" aria-haspopup="menu" aria-expanded="false" aria-controls="abPopover" title="Schrift-Vergleich">A/B: A</button>
+  <div class="ab-popover" id="abPopover" role="menu" aria-label="Schriftart wählen" hidden>
+    <div class="ab-popover-head">Schrift-Vergleich</div>
+    <button type="button" class="ab-opt is-active" role="menuitemradio" data-ab="a" aria-checked="true">
+      <span class="ab-key">A</span>
+      <span class="ab-name">Instrument Serif</span>
+    </button>
+    <button type="button" class="ab-opt" role="menuitemradio" data-ab="b" aria-checked="false">
+      <span class="ab-key">B</span>
+      <span class="ab-name">IBM Plex Serif 300</span>
+    </button>
+    <button type="button" class="ab-opt" role="menuitemradio" data-ab="c" aria-checked="false">
+      <span class="ab-key">C</span>
+      <span class="ab-name">Bitter</span>
+    </button>
+    <button type="button" class="ab-opt" role="menuitemradio" data-ab="d" aria-checked="false">
+      <span class="ab-key">D</span>
+      <span class="ab-name">Urbanist</span>
+    </button>
+    <button type="button" class="ab-opt" role="menuitemradio" data-ab="e" aria-checked="false">
+      <span class="ab-key">E</span>
+      <span class="ab-name">Source Serif 4 300</span>
+    </button>
+    <button type="button" class="ab-opt" role="menuitemradio" data-ab="f" aria-checked="false">
+      <span class="ab-key">F</span>
+      <span class="ab-name">Source Serif 4 600</span>
+    </button>
+  </div>
   <button type="button" class="fs-btn" id="fsBtn" aria-label="Vollbild aktivieren" title="Vollbild" aria-pressed="false">VOLLBILD</button>
 
-  <script type="module" src="landing-scene.js?v=65"></script>
+  <script type="module" src="landing-scene.js?v=82"></script>
 </body>
 </html>
